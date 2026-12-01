@@ -53,6 +53,18 @@ test('sangfor form shows a blocking banner and disables editing for terminal sta
   assert.match(form, /返回报名详情/)
 })
 
+test('sangfor identity card owns the realname refresh instead of duplicating the banner', async () => {
+  const form = await readFile('src/pages/sangfor/form.tsx', 'utf8')
+
+  // 未实名时顶部 banner 不再重复提示，提示与刷新按钮都收进「本人身份」卡片
+  assert.match(form, /blockReason && identity\.verified/)
+  assert.match(form, /const refreshIdentity =/)
+  assert.match(form, /实名状态已更新/)
+  assert.match(form, /刷新状态/)
+  // 0 && <Button> 会渲染裸 0，补正详情入口必须显式比较
+  assert.match(form, /registrationId > 0 && <Button/)
+})
+
 test('my registrations keeps per-vendor failures visible instead of showing an empty list', async () => {
   const page = await readFile('src/pages/mine/registrations.tsx', 'utf8')
 

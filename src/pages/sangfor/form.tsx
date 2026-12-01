@@ -36,7 +36,7 @@ export default function SangforFormPage() {
   const [attachments, setAttachments] = useState<CertAttachmentItem[]>([])
   const [attachmentsLoading, setAttachmentsLoading] = useState(false)
   const [attachmentsError, setAttachmentsError] = useState('')
-  const [form, setForm] = useState<SangforValues>(INITIAL), [identity, setIdentity] = useState({ name: '', id: '', verified: false })
+  const [form, setForm] = useState<SangforValues>(INITIAL), [identity, setIdentity] = useState({ name: '', id: '', verified: false }), [identityRefreshing, setIdentityRefreshing] = useState(false)
   const [loading, setLoading] = useState(true), [loadError, setLoadError] = useState(''), [retry, setRetry] = useState(0)
   const [errors, setErrors] = useState<Partial<Record<keyof SangforValues, string>>>({}), [submitError, setSubmitError] = useState('')
   const [agreed, setAgreed] = useState(false), [submitting, setSubmitting] = useState(false), [scrollTarget, setScrollTarget] = useState('')
@@ -94,6 +94,22 @@ export default function SangforFormPage() {
     if (!batchId || registrationId || !draftReady.current) return
     saveEnrollmentDraft(`sangfor:${batchId}`, form)
   }, [batchId, registrationId, form])
+  // 从「完成本人实名认证」返回本页时页面不会重新加载，需手动拉一次资料刷新实名状态
+  const refreshIdentity = useCallback(async () => {
+    if (identityRefreshing) return
+    setIdentityRefreshing(true)
+    try {
+      const profile = await getUserProfile()
+      const realname = profile.realname
+      const verified = realname?.identity_status === 'verified'
+      setIdentity({ name: realname?.real_name || '', id: realname?.id_card_raw || '', verified })
+      // 与页面初次加载一致：拼音为空时用实名资料补上，已填内容不覆盖
+      setForm(old => ({ ...old, first_name: old.first_name || realname?.first_name_en || '', last_name: old.last_name || realname?.last_name_en || '' }))
+      Taro.showToast({ title: verified ? '实名状态已更新' : '仍未完成实名认证', icon: 'none' })
+    } catch (reason) {
+      Taro.showToast({ title: reason instanceof Error ? reason.message : '刷新失败，请重试', icon: 'none' })
+    } finally { setIdentityRefreshing(false) }
+  }, [identityRefreshing])
   const refreshAvailability = useCallback(async () => {
     if (!isLoggedIn || !routeReady || loading) return
     const request = ++statusRequest.current
@@ -215,10 +231,11 @@ export default function SangforFormPage() {
       {loading && <View className={styles.empty}>加载中…</View>}
       {loadError && <View className={styles.card}><Text className={styles.error}>{loadError}</Text><Button variant='secondary' onClick={() => setRetry(value => value + 1)}>重新加载</Button></View>}
       {!loading && !loadError && <>
-        {blockReason && <View className={styles.blockBanner}>
+        {/* 实名未完成时不再在顶部重复提示，原因与操作都在下方「本人身份」卡片内 */}
+        {blockReason && identity.verified && <View className={styles.blockBanner}>
           <Text className={styles.blockReason}>{blockReason}</Text>
           <View className={styles.blockActions}>
-            {registrationId && <Button variant='secondary' onClick={() => void Taro.redirectTo({ url: `/${ROUTES.SANGFOR_DETAIL}?id=${registrationId}` })}>返回报名详情</Button>}
+            {registrationId > 0 && <Button variant='secondary' onClick={() => void Taro.redirectTo({ url: `/${ROUTES.SANGFOR_DETAIL}?id=${registrationId}` })}>返回报名详情</Button>}
             {!terminalBlocked && <Button variant='secondary' onClick={() => void refreshAvailability()}>刷新状态</Button>}
           </View>
         </View>}
@@ -232,7 +249,10 @@ export default function SangforFormPage() {
         {batchCheckError && <View className={styles.card}><Text className={styles.error}>{batchCheckError}</Text><Button variant='secondary' onClick={() => void refreshAvailability()}>刷新批次状态</Button></View>}
         <View className={styles.card}><Text className={styles.title}>本人身份</Text><View className={styles.row}><Text className={styles.label}>姓名</Text><Text className={styles.value}>{identity.name || '未实名'}</Text></View>
           <View className={styles.row}><Text className={styles.label}>身份证号</Text><Text className={styles.value}>{identity.id ? `${identity.id.slice(0, 3)}***********${identity.id.slice(-4)}` : '未实名'}</Text></View>
-          {!identity.verified && <Button variant='secondary' onClick={() => Taro.navigateTo({ url: '/pages/mine/edit-profile' })}>完成本人实名认证</Button>}</View>
+          {!identity.verified && <View className={styles.actions}>
+            <Button variant='secondary' onClick={() => Taro.navigateTo({ url: '/pages/mine/edit-profile' })}>完成本人实名认证</Button>
+            <Button variant='secondary' loading={identityRefreshing} disabled={identityRefreshing} onClick={() => void refreshIdentity()}>刷新状态</Button>
+          </View>}</View>
         {registration && <View className={styles.card}><Text className={styles.title}>补正要求</Text><Text className={styles.hint}>{registration.reviews.slice(-1)[0]?.reason}</Text><Text className={styles.hint}>截止时间：{registration.correction_due_at ? formatDateTime(registration.correction_due_at) : '未设置'}。已付款报名补正无需重复付款。</Text></View>}
         <View className={styles.card}><Text className={styles.title}>报考信息</Text><Text className={styles.hint}>firstName填写名字拼音，lastName填写姓氏拼音。考试券码由考生提供，管理员核验后报送。</Text>
           <View className={styles.fields}>{field('first_name', true, false, 64)}{field('last_name', true, false, 64)}{field('organization', true, true)}{field('exam_voucher_code', true, true)}</View></View>
