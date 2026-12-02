@@ -181,6 +181,14 @@ test('logged-in action continues without another login, and personal Tab targets
   assert.deepEqual(calls, [['switchTab', { url: '/pages/profile/index' }]])
 })
 
+test('logged-in action with an invalid target shows a toast instead of silently switching to home', async () => {
+  const { calls } = setup(); setAuthTokens('access', 'refresh')
+  await navigateWithLogin('/pages/missing/index')
+  assert.deepEqual(calls.filter(call => call[0] !== 'showToast'), [])
+  assert.match(calls[0][1].title, /页面参数不合法/)
+  assert.equal(calls.some(call => call[0] === 'switchTab'), false)
+})
+
 test('marketing clicks browse public pages directly and request login only for personal destinations', async () => {
   const { calls } = setup()
   await navigateToUrl('/pages/nisp/index?level=2')

@@ -15,6 +15,9 @@ const SUPPORTED_PAGES = new Set<string>([...Object.values(ROUTES), ...PUBLIC_PAG
 ])
 const NUMERIC_PARAMS = new Set(['id', 'plan_id', 'certId', 'batch_id', 'batch_product_id', 'batch_project_id', 'project_id', 'order_id', 'registration_id', 'cert_id',
   'libraryId', 'library_id', 'scopeId', 'scope_id', 'exam_id', 'session_id', 'classroom_id'])
+// scopeName 只用于页面展示，出站会重新 encodeURIComponent；但题库名里 + / · ： 等符号很常见，
+// 白名单过窄会让已登录点击被 safeLoginTarget 判为非法（2026-12 H3CSE-RS+ 静默回首页事故）。
+const SCOPE_NAME_RE = /^[\u4e00-\u9fa5\w（）()·、\-/.：:，,；;！!？?@+&#%～—【】「」《》“”‘’ ]{1,60}$/
 const ENUM_PARAMS: Record<string, readonly string[]> = {
   level: ['1', '2'], vendor: ['H3C', 'NISP', '人社', '深信服', 'h3c', 'nisp', 'renshe', 'sangfor'],
   scopeType: ['library', 'module', 'knowledge_point'], scope_type: ['library', 'module', 'knowledge_point'],
@@ -39,7 +42,7 @@ export function safeLoginTarget(raw: string, partial = false): string | null {
       seen.add(key)
       const valid = NUMERIC_PARAMS.has(key) ? /^[1-9]\d{0,9}$/.test(value)
         : key === 'cert_code' ? /^[\w.-]{1,64}$/.test(value)
-          : key === 'scopeName' ? /^[\u4e00-\u9fa5\w（）()·、\-/.： ]{1,60}$/.test(value)
+          : key === 'scopeName' ? SCOPE_NAME_RE.test(value)
             : Boolean(ENUM_PARAMS[key]?.includes(value))
       if (!valid) return null
       params.push(`${key}=${encodeURIComponent(value)}`)

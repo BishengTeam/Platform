@@ -83,8 +83,9 @@ test('marketing navigation clears stale Tab state and handles invalid or failed 
   assert.equal(mock.storage.has('activityZoneTab'), false)
   assert.equal(mock.calls.at(-1)[1].title, '页面打开失败，请重试')
   Taro.navigateTo = async () => { throw new Error('page missing') }
+  // 未登记的路由不再静默回首页：直接提示参数不合法，保留用户当前页面。
   await navigateToUrl('/pages/unknown/index')
-  assert.equal(mock.calls.at(-1)[1].title, '页面打开失败，请重试')
+  assert.equal(mock.calls.at(-1)[1].title, '页面参数不合法，请从入口重新进入')
 })
 
 for (const url of ['/pages/course/index', '/pages/course/detail?id=7', '/pages/mine/courses', 'javascript:alert(1)', 'https://example.com', 'http://ztyyx.cn']) {

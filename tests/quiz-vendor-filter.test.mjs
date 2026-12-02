@@ -30,12 +30,15 @@ test('scopeName whitelist accepts real library names and still blocks junk', () 
 
   // 2026-11-12 生产在库题库实名回归：H3C 库含「/」，白名单不收会让已登录点击静默回
   // 首页（navigateWithLogin 的 || HOME 兜底）；「.」「：」为同类命名（如 V4.0）预留。
+  // 2026-12-02 补充「+」：H3CSE-RS+ 题库上线后点击直接回首页，根因同源。
   const realNames = [
     'SCSA-T深信服安全技术认证工程师',
     'GB0-192/H3C认证路由交换网络工程师',
     'NISP一级(安全运营方向)国家信息安全水平考试',
     '全国AI安全竞赛专题训练',
     'HCIA-Datacom V4.0：新版题库',
+    'H3CSE-RS+/路由交换网络高级工程师',
+    'HCSE-RS+，V2.0；C# 认证题库',
   ]
   for (const name of realNames) {
     const safe = safeLoginTarget(urlOf(name))

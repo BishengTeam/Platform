@@ -51,7 +51,14 @@ export async function requireLogin(target: string): Promise<boolean> {
   return false
 }
 export async function navigateWithLogin(target: string): Promise<void> {
-  if (await requireLogin(target)) await go(safeLoginTarget(target) || HOME)
+  if (!(await requireLogin(target))) return
+  const safe = safeLoginTarget(target)
+  if (!safe) {
+    // 不要静默回首页：参数校验失败时用户会以为页面被吞掉，且看不出原因。
+    Taro.showToast({ title: '页面参数不合法，请从入口重新进入', icon: 'none', duration: 2500 })
+    return
+  }
+  await go(safe)
 }
 
 /** 分享、扫码或过期会话进入受保护页：先回真实首页，不自动打开登录页。 */
