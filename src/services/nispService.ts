@@ -71,6 +71,8 @@ export interface NispRegistration {
     contact_phone?: string | null
   } | null
   candidate_snapshot: Record<string, unknown>
+  latest_exam_date?: string | null
+  latest_exam_location?: string | null
   order_status: string
   price_cents: number
   out_trade_no: string | null

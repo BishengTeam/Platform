@@ -24,6 +24,10 @@ export interface EnrollmentNotice {
   exam_org_name?: string | null
   exam_org_code?: string | null
   exam_date_note?: string | null
+  registered_exam_date?: string | null
+  registered_exam_location?: string | null
+  latest_exam_date?: string | null
+  latest_exam_location?: string | null
   requirements_summary?: string[]
 }
 export interface CertAttachmentItem {

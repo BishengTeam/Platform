@@ -653,12 +653,18 @@ export default function RegistrationDetailPage() {
       : `NISP ${certRegistration.levelLabel}`
     : ''
 
+  const registeredExamDate = certRegistration?.kind === 'NISP'
+    ? snapshotText(certRegistration?.candidate_snapshot, 'exam_date')
+    : null
+  const registeredExamLocation = certRegistration?.kind === 'NISP'
+    ? snapshotText(certRegistration?.candidate_snapshot, 'exam_location')
+    : null
   const examDate = certRegistration?.kind === 'H3C'
     ? certRegistration.exam_date
-    : snapshotText(certRegistration?.candidate_snapshot, 'exam_date')
+    : certRegistration?.latest_exam_date || registeredExamDate
   const examLocation = certRegistration?.kind === 'H3C'
     ? examBooking?.exam_location || '以考试预约结果为准'
-    : snapshotText(certRegistration?.candidate_snapshot, 'exam_location')
+    : certRegistration?.latest_exam_location ?? registeredExamLocation
   const nispPhone = certRegistration?.kind === 'NISP'
     ? snapshotText(certRegistration.candidate_snapshot, 'phone')
     : null
@@ -834,7 +840,9 @@ export default function RegistrationDetailPage() {
 
               {certRegistration.status === 'approved' && (examDate || examLocation) && (
                 <>
-                  <Text className={sharedStyles.sectionTitle}>考试安排</Text>
+                  <Text className={sharedStyles.sectionTitle}>
+                    {certRegistration.kind === 'NISP' ? '最新考试安排' : '考试安排'}
+                  </Text>
                   {examDate && (
                     <View className={sharedStyles.row}>
                       <Text className={sharedStyles.label}>考试时间</Text>
@@ -845,6 +853,26 @@ export default function RegistrationDetailPage() {
                     <View className={sharedStyles.row}>
                       <Text className={sharedStyles.label}>考试地点</Text>
                       <Text className={sharedStyles.value}>{examLocation}</Text>
+                    </View>
+                  )}
+                </>
+              )}
+
+              {certRegistration.status === 'approved'
+                && certRegistration.kind === 'NISP'
+                && (registeredExamDate || registeredExamLocation) && (
+                <>
+                  <Text className={sharedStyles.sectionTitle}>报名时安排</Text>
+                  {registeredExamDate && (
+                    <View className={sharedStyles.row}>
+                      <Text className={sharedStyles.label}>考试时间</Text>
+                      <Text className={sharedStyles.value}>{formatExamDate(registeredExamDate)}</Text>
+                    </View>
+                  )}
+                  {registeredExamLocation && (
+                    <View className={sharedStyles.row}>
+                      <Text className={sharedStyles.label}>考试地点</Text>
+                      <Text className={sharedStyles.value}>{registeredExamLocation}</Text>
                     </View>
                   )}
                 </>
