@@ -2,11 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Image, Picker, Text, View } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { Button } from '@/components/Button'
+import { PhoneAuthButton } from '@/components/PhoneAuthButton'
 import { FormInput } from '@/components/FormInput'
 import { RegistrationSubmitBar, RequirementDisclosure } from '@/components/RegistrationParts'
 import { offlinePaymentService, paymentRequestKey, transferCents, type OfflinePayment, type PaymentMaterial } from '@/services/offlinePayment'
 import { pointsMallService, applyCouponToOrder, type UsableCoupon } from '@/services/pointsMallService'
 import { cancelOrder } from '@/services/dataService'
+import { usePhoneDecrypt } from '@/hooks/usePhoneDecrypt'
+import { ApiError } from '@/utils/request'
 import { ROUTES } from '@/constants/routes'
 import { beijingTransferParts, formatTransferTime, transferDeadline } from '@/utils/offlinePayment'
 import styles from './index.module.scss'
@@ -54,6 +57,7 @@ function PaymentProof({ orderId, material, index, localPath, busy, onPreview, on
 }
 
 export function OfflinePaymentPanel({ orderId, title }: { orderId: number; title?: string }) {
+  const { decrypting, handleGetPhoneNumber } = usePhoneDecrypt()
   const [payment, setPayment] = useState<OfflinePayment | null>(null)
   const [form, setForm] = useState(emptyForm)
   const [materials, setMaterials] = useState<PaymentMaterial[]>([])
@@ -71,6 +75,7 @@ export function OfflinePaymentPanel({ orderId, title }: { orderId: number; title
   const [extraExpanded, setExtraExpanded] = useState(false)
   const [couponExpanded, setCouponExpanded] = useState(false)
   const [localPaths, setLocalPaths] = useState<Record<number, string>>({})
+  const [phoneRequired, setPhoneRequired] = useState(false)
   const lock = useRef(false)
   const dirty = useRef(false)
   const version = useRef(0)
@@ -92,7 +97,14 @@ export function OfflinePaymentPanel({ orderId, title }: { orderId: number; title
         } else { setForm(emptyForm); setMaterials([]) }
       }
       setError(dirty.current && data.current_version !== version.current ? '凭证版本已变化，请重新载入最新信息后再提交。' : '')
-    } catch (reason) { setError(messageOf(reason, '付款信息加载失败，请重试')) }
+    } catch (reason) {
+      if (reason instanceof ApiError && reason.code === 40101) {
+        setPhoneRequired(true)
+        setError('')
+        return
+      }
+      setError(messageOf(reason, '付款信息加载失败，请重试'))
+    }
     finally { setLoading(false) }
   }, [orderId])
   useEffect(() => { void load() }, [load])
@@ -119,6 +131,11 @@ export function OfflinePaymentPanel({ orderId, title }: { orderId: number; title
     if (lock.current) return
     lock.current = true; setBusy(true)
     try { await action() } catch (reason) {
+      if (reason instanceof ApiError && reason.code === 40101) {
+        setPhoneRequired(true)
+        setError('')
+        return
+      }
       if (!/cancel/i.test(String((reason as { errMsg?: string })?.errMsg || ''))) setError(messageOf(reason, '操作未完成，请重试'))
     } finally { lock.current = false; setBusy(false) }
   }
@@ -168,6 +185,19 @@ export function OfflinePaymentPanel({ orderId, title }: { orderId: number; title
     await Taro.navigateTo({ url: `/pages/payment/result?order_id=${orderId}` })
   })
   if (loading && !payment) return <View className={styles.transferPanel}><Text className={styles.transferHint}>正在加载付款信息…</Text></View>
+  if (phoneRequired && !payment) return <View className={styles.transferPanel}>
+    <Text className={styles.transferError}>需先授权手机号才能查看付款凭证</Text>
+    <PhoneAuthButton
+      decrypting={decrypting}
+      handleGetPhoneNumber={handleGetPhoneNumber}
+      label='微信授权手机号'
+      onPhone={() => {
+        setPhoneRequired(false)
+        void load()
+        void Taro.showToast({ title: '已授权，请重新打开付款页', icon: 'none' })
+      }}
+    />
+  </View>
   if (!payment) return <View className={styles.transferPanel}><Text className={styles.transferError}>{error || '付款信息不可用'}</Text><Button onClick={() => void run(load)}>重试</Button></View>
   const deadline = transferDeadline(payment.deadline, payment.status, clock)
   const editable = (payment.can_submit && !deadline?.expired) || (exceptionForm && payment.can_report_exception)
@@ -291,6 +321,19 @@ export function OfflinePaymentPanel({ orderId, title }: { orderId: number; title
         if (result.confirm) { await cancelOrder(orderId); await load() }
       })}><Text className={styles.cancelLabel}>尚未转账，取消订单</Text><Text className={styles.toggleLabel}>›</Text></View>}
     </View>
+    {phoneRequired && <View className={styles.transferCard}>
+      <Text className={styles.transferError}>需先授权手机号才能提交或查看付款凭证</Text>
+      <PhoneAuthButton
+        decrypting={decrypting}
+        handleGetPhoneNumber={handleGetPhoneNumber}
+        label='微信授权手机号'
+        onPhone={() => {
+          setPhoneRequired(false)
+          void load()
+          void Taro.showToast({ title: '已授权，请重新提交本次操作', icon: 'none' })
+        }}
+      />
+    </View>}
     {error && <View className={styles.transferCard}><Text className={styles.transferError}>{error}</Text>
       <Button variant='secondary' disabled={busy} onClick={() => void run(async () => {
         dirty.current = false; request.current = null; await load()

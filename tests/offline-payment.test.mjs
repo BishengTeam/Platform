@@ -43,6 +43,9 @@ export function renderPayment(overrides = {}, expanded = {}) {
       return React.useState(Object.hasOwn(seeds, index) ? seeds[index] : initial)
     } }
     if (name === '@/components/RegistrationParts') return parts
+    if (name === '@/components/PhoneAuthButton') return { PhoneAuthButton: () => null }
+    if (name === '@/hooks/usePhoneDecrypt') return { usePhoneDecrypt: () => ({ decrypting: false, handleGetPhoneNumber: async () => null }) }
+    if (name === '@/utils/request') return { ApiError: class ApiError extends Error { constructor(message, code, statusCode) { super(message); this.code = code; this.statusCode = statusCode } } }
     if (name === '@/components/FormInput') return input
     if (name === '@/services/offlinePayment') return { transferCents }
     if (name === '@/utils/offlinePayment') return { beijingTransferParts, formatTransferTime, transferDeadline }
@@ -56,6 +59,13 @@ export function renderPayment(overrides = {}, expanded = {}) {
 test('money input preserves cents and rejects malformed or unsafe amounts', () => {
   for (const [input, expected] of [['0.01', 1], ['1.10', 110], ['123.45', 12345], [' 99 ', 9900]]) assert.equal(transferCents(input), expected)
   for (const input of ['', '0', '-1', '1.001', 'Infinity', '1e5', '1,000', '21474836.48', '.5']) assert.equal(transferCents(input), null)
+})
+
+test('phone gate errors expose an authorization exit instead of a dead error', () => {
+  const source = readFileSync('src/components/OfflinePaymentPanel/index.tsx', 'utf8')
+  assert.match(source, /reason\.code === 40101/)
+  assert.match(source, /PhoneAuthButton/)
+  assert.match(source, /需先授权手机号/)
 })
 test('transfer page prioritizes amount, deadline and proof while secondary information stays collapsed', () => {
   const html = renderPayment()

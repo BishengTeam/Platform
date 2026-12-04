@@ -9,10 +9,12 @@ import { AuthGuard } from '@/components/AuthGuard'
 import { PageHeader } from '@/components/PageHeader'
 import { FormInput } from '@/components/FormInput'
 import { Button } from '@/components/Button'
+import { PhoneAuthButton } from '@/components/PhoneAuthButton'
 import { AgreementCheckbox } from '@/components/AgreementCheckbox'
 import { CertAttachmentList } from '@/components/CertAttachmentList'
 import { RegistrationSubmitBar, RegistrationSummary } from '@/components/RegistrationParts'
 import { useAuth } from '@/hooks/useAuth'
+import { usePhoneDecrypt } from '@/hooks/usePhoneDecrypt'
 import { useCertificationBatchClock } from '@/hooks/useCertificationBatchClock'
 import { assertCertificationBatchOpen, certificationBatchState, formatCertificationApplyRange } from '@/utils/certificationBatch'
 import { getUserProfile } from '@/services/userService'
@@ -20,6 +22,7 @@ import { sangforService, type SangforBatch, type SangforRegistration, type Sangf
 import { certificationJourneyService, type CertAttachmentItem } from '@/services/certificationJourney'
 import { SANGFOR_LABELS, validateSangforForm, canApplySangfor } from '@/utils/sangforForm'
 import { correctionAvailability } from '@/utils/correction'
+import { correctionDeadlineState } from '@/utils/correctionDeadline'
 import { serverNow } from '@/utils/timeSync'
 import { createLatestGuard } from '@/utils/latestRequest'
 import { ensureAgreementSigned } from '@/utils/agreementGate'
@@ -31,6 +34,7 @@ const INITIAL: SangforValues = { phone: '', organization: '', first_name: '', la
 
 export default function SangforFormPage() {
   const { isLoggedIn, sessionId } = useAuth()
+  const { decrypting, handleGetPhoneNumber } = usePhoneDecrypt()
   const [batchId, setBatchId] = useState(0), [registrationId, setRegistrationId] = useState(0), [routeReady, setRouteReady] = useState(false)
   const [batch, setBatch] = useState<SangforBatch | null>(null), [registration, setRegistration] = useState<SangforRegistration | null>(null)
   const [attachments, setAttachments] = useState<CertAttachmentItem[]>([])
@@ -161,6 +165,17 @@ export default function SangforFormPage() {
     registration?.correction_due_at,
     now,
   )
+  const correctionDeadline = correctionDeadlineState(
+    registration
+      ? {
+          status: registration.status === 'returned'
+            ? 'rejected_awaiting_resubmission'
+            : registration.status,
+          correction_due_at: registration.correction_due_at,
+        }
+      : null,
+    now,
+  )
   const correctionAllowed = correction.open
   const registrationNotice = batch?.registration_notice
     || registration?.registration_notice
@@ -253,10 +268,10 @@ export default function SangforFormPage() {
             <Button variant='secondary' onClick={() => Taro.navigateTo({ url: '/pages/mine/edit-profile' })}>完成本人实名认证</Button>
             <Button variant='secondary' loading={identityRefreshing} disabled={identityRefreshing} onClick={() => void refreshIdentity()}>刷新状态</Button>
           </View>}</View>
-        {registration && <View className={styles.card}><Text className={styles.title}>补正要求</Text><Text className={styles.hint}>{registration.reviews.slice(-1)[0]?.reason}</Text><Text className={styles.hint}>截止时间：{registration.correction_due_at ? formatDateTime(registration.correction_due_at) : '未设置'}。已付款报名补正无需重复付款。</Text></View>}
+        {registration && <View className={styles.card}><Text className={styles.title}>补正要求</Text><Text className={styles.hint}>{registration.reviews.slice(-1)[0]?.reason}</Text><Text className={styles.hint}>截止时间：{correctionDeadline?.label || '未设置'}。{correctionDeadline?.message || '已付款报名补正无需重复付款。'}</Text></View>}
         <View className={styles.card}><Text className={styles.title}>报考信息</Text><Text className={styles.hint}>firstName填写名字拼音，lastName填写姓氏拼音。考试券码由考生提供，管理员核验后报送。</Text>
           <View className={styles.fields}>{field('first_name', true, false, 64)}{field('last_name', true, false, 64)}{field('organization', true, true)}{field('exam_voucher_code', true, true)}</View></View>
-        <View className={styles.card}><Text className={styles.title}>联系信息</Text><View className={styles.fields}>{field('phone', true, false, 11)}{field('email')}{field('mailing_address', false, true, 256)}</View></View>
+        <View className={styles.card}><Text className={styles.title}>联系信息</Text><View className={styles.fields}>{field('phone', true, false, 11)}<PhoneAuthButton decrypting={decrypting} handleGetPhoneNumber={handleGetPhoneNumber} onPhone={value => { setForm(old => ({ ...old, phone: value })); setErrors(old => ({ ...old, phone: undefined })) }} />{field('email')}{field('mailing_address', false, true, 256)}</View></View>
         <CertAttachmentList attachments={attachments} loading={attachmentsLoading} error={attachmentsError} onRetry={() => void fetchAttachments()} compact />
         <View className={styles.card}><Text className={styles.title}>补充说明</Text>{field('remark1', false, true, 500)}{field('remark2', false, true, 500)}</View>
         <View className={styles.card}><AgreementCheckbox agreed={agreed} onChange={setAgreed}>我已阅读并同意<Text onClick={event => { event.stopPropagation(); void Taro.navigateTo({ url: `/${ROUTES.AGREEMENT_VIEW}?type=cert_registration&requireSign=1` }) }}>《认证报名信息处理授权协议》</Text></AgreementCheckbox>

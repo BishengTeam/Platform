@@ -1,6 +1,7 @@
 import { useLaunch } from '@tarojs/taro'
 import type { PropsWithChildren } from 'react'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
+import { PhoneGateHost } from '@/components/PhoneGateHost'
 import { restoreAuthSession } from '@/utils/request'
 import { syncServerTime } from '@/utils/timeSync'
 import '@nutui/nutui-react-taro/dist/style.css'
@@ -14,5 +15,10 @@ export default function App({ children }: PropsWithChildren) {
     void syncServerTime().catch(() => undefined)
   })
 
-  return <ErrorBoundary>{children}</ErrorBoundary>
+  return (
+    <ErrorBoundary>
+      <PhoneGateHost />
+      {children}
+    </ErrorBoundary>
+  )
 }

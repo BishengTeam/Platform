@@ -87,3 +87,13 @@
   border-radius: 18rpx;
 }
 .codeRevokedTitle { display: block; color: #98a2b3; font-size: 28rpx; font-weight: 600; }
+
+.refundInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+  padding: 20rpx 24rpx;
+  margin: 16rpx 0;
+  background: #fff7e6;
+  border-radius: 16rpx;
+}

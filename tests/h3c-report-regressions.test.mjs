@@ -38,3 +38,10 @@ test('legacy deadline falls back, missing dates do not invent expiry, other stat
   }
   assert.equal(correctionDeadlineState(null), null)
 })
+
+test('renshe correction_due_at participates in the shared deadline state', () => {
+  const due = '2026-11-02T16:00:00Z'
+  const registration = { status: 'rejected_awaiting_resubmission', correction_due_at: due }
+  assert.equal(correctionDeadlineState(registration, Date.parse(due) - 1).expired, false)
+  assert.equal(correctionDeadlineState(registration, Date.parse(due)).expired, true)
+})

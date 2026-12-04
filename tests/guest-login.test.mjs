@@ -5,6 +5,7 @@ import { clearAuthTokens, getToken, request, resetRequestStateForTest, setAuthTo
 import { subscribeAuth, getAuthSessionId, accessTokenExpired } from '../src/utils/authState.ts'
 import { safeLoginTarget } from '../src/utils/loginTargets.ts'
 import { navigateToUrl } from '../src/utils/navigation.ts'
+import { subscribePhoneGate } from '../src/utils/phoneGate.ts'
 import { cancelLogin, completeLogin, loginPageClosed, navigateWithLogin, parkProtectedTarget, pendingLogin, requireLogin } from '../src/utils/loginCoordinator.ts'
 
 function setup() {
@@ -38,6 +39,24 @@ test('public 401 never clears a valid login, refreshes a token, or opens a modal
   Taro.request = async options => { calls.push(['request', options]); return { statusCode: 401, data: {} } }
   await assert.rejects(request({ url: '/api/zones', auth: 'public', showLoading: false }), error => error.statusCode === 401)
   assert.equal(calls.length, 1); assert.equal(getToken(), 'valid-token')
+})
+
+test('phone gate keeps the login session and asks the global host to authorize', async () => {
+  const { calls } = setup()
+  setAuthTokens('valid-token', 'refresh-token')
+  const messages = []
+  const unsubscribe = subscribePhoneGate(message => messages.push(message))
+  Taro.request = async options => {
+    calls.push(['request', options])
+    return { statusCode: 403, data: { code: 40101, message: '请先授权手机号后再提交' } }
+  }
+  await assert.rejects(
+    request({ url: '/api/renshe/applications', method: 'POST', showLoading: false }),
+    error => error.code === 40101 && error.statusCode === 403,
+  )
+  unsubscribe()
+  assert.equal(getToken(), 'valid-token')
+  assert.deepEqual(messages, ['请先授权手机号后再提交'])
 })
 
 test('optional expired login falls back to anonymous content without forcing login', async () => {

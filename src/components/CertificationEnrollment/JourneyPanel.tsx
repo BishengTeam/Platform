@@ -12,6 +12,15 @@ import { serverNow } from '@/utils/timeSync'
 import { correctionAvailability } from '@/utils/correction'
 import styles from './index.module.scss'
 
+const REFUND_STATUS_TEXT: Record<string, string> = {
+  requested: '退款审批中',
+  approved: '退款已批准，等待出款',
+  processing: '退款处理中',
+  failed: '退款处理异常，请联系管理员',
+  rejected: '退款申请已驳回',
+  succeeded: '退款已完成',
+}
+
 export function JourneyPanel({ vendor, id }: { vendor: CertificationVendor; id: number }) {
   const { isLoggedIn, sessionId } = useAuth()
   const [journey, setJourney] = useState<EnrollmentJourney | null>(null), [error, setError] = useState(''), [open, setOpen] = useState(false)
@@ -86,6 +95,20 @@ export function JourneyPanel({ vendor, id }: { vendor: CertificationVendor; id: 
           <Text className={styles.hint}>报名码仅限本人使用，请勿转发。</Text>
         </View>}
         {journey.reason && <Text className={styles.error}>处理原因：{journey.reason}</Text>}
+        {journey.refund && (
+          <View className={styles.refundInfo}>
+            <Text className={styles.title}>{REFUND_STATUS_TEXT[journey.refund.status] || `退款状态：${journey.refund.status}`}</Text>
+            {journey.refund.status === 'requested' && (
+              <Text className={styles.hint}>退款申请已提交，预计 3 个工作日内处理。</Text>
+            )}
+            {journey.refund.due_at && (
+              <Text className={styles.hint}>预计处理截止：{formatCertificationTime(journey.refund.due_at)}</Text>
+            )}
+            {journey.refund.rejection_reason && (
+              <Text className={styles.hint}>驳回原因：{journey.refund.rejection_reason}</Text>
+            )}
+          </View>
+        )}
         {journey.proof_due_at && <Text className={styles.deadline}>转账凭证提交截止：{enrollmentDeadline(journey.proof_due_at)}</Text>}
         {journey.correction_due_at && journey.progress.action === 'correct' && <Text className={styles.deadline}>补正截止：{enrollmentDeadline(journey.correction_due_at)}</Text>}
         {journey.progress.action === 'payment' && <Button variant='secondary' onClick={payment}>查看付款详情</Button>}

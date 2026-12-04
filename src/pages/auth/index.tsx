@@ -64,7 +64,7 @@ export default function AuthPage() {
       handleLogin(phoneCode)
       return
     }
-    // 拒绝/取消失败：不创建登录态，停留在游客模式，可稍后重试
+    // 拒绝/取消授权：不建立登录态，可稍后重试
     void Taro.showToast({ title: '需授权手机号后才能使用业务功能', icon: 'none', duration: 2500 })
   }
 

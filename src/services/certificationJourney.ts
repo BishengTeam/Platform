@@ -47,6 +47,13 @@ export interface EnrollmentJourney {
   exam_org_code?: string | null
   exam_date_note?: string | null
   stages: string[]; progress: { stage: number | null; exception: boolean; label: string; description: string; action: string }
+  refund?: {
+    status: string
+    requested_at: string
+    approved_at: string | null
+    due_at: string | null
+    rejection_reason: string | null
+  } | null
   apply_end: string | null; proof_due_at: string | null; correction_due_at: string | null; reason: string | null
   events: Array<{ at: string; label: string; reason?: string }>
   contact: { contact_name: string; contact_phone: string; contact_wechat: string; service_hours: string }

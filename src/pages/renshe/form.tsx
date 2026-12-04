@@ -4,10 +4,12 @@ import Taro, { useLoad } from '@tarojs/taro'
 import { AuthGuard } from '@/components/AuthGuard'
 import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/Button'
+import { PhoneAuthButton } from '@/components/PhoneAuthButton'
 import { FormInput } from '@/components/FormInput'
 import { RegistrationSubmitBar } from '@/components/RegistrationParts'
 import { PriceRow } from '@/components/PriceRow'
 import { useIdentityCheck } from '@/hooks/useIdentityCheck'
+import { usePhoneDecrypt } from '@/hooks/usePhoneDecrypt'
 import { useCertificationBatchClock } from '@/hooks/useCertificationBatchClock'
 import { assertCertificationBatchOpen, certificationBatchState, formatCertificationApplyRange } from '@/utils/certificationBatch'
 import { ROUTES } from '@/constants/routes'
@@ -53,6 +55,7 @@ function applyProjectPlan(plan: RenshePlan, projectId: number): RenshePlan {
 }
 
 export default function RensheFormPage() {
+  const { decrypting, handleGetPhoneNumber } = usePhoneDecrypt()
   const [planId, setPlanId] = useState(0)
   const [batchProjectId, setBatchProjectId] = useState(0)
   const [applicationId, setApplicationId] = useState<number | null>(null)
@@ -459,6 +462,18 @@ export default function RensheFormPage() {
               adjustPosition={false}
               onFocus={() => focusField('renshe-form-phone')}
               onChange={setPhone}
+            />
+            <PhoneAuthButton
+              decrypting={decrypting}
+              handleGetPhoneNumber={handleGetPhoneNumber}
+              onPhone={value => {
+                setPhone(value)
+                setErrors(previous => {
+                  const next = { ...previous }
+                  delete next.phone
+                  return next
+                })
+              }}
             />
             <FormInput compact
               id='renshe-form-email'

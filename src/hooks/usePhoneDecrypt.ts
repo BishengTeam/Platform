@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react'
 import Taro from '@tarojs/taro'
 import { decryptPhone } from '@/services/authService'
+import { ApiError } from '@/utils/request'
 
 /**
  * 微信手机号解密 hook
@@ -31,8 +32,13 @@ export function usePhoneDecrypt() {
       try {
         const res = await decryptPhone({ encrypted_data: encryptedData, iv })
         return res.phone
-      } catch {
-        Taro.showToast({ title: '获取手机号失败，请重试', icon: 'none' })
+      } catch (reason) {
+        const expired = reason instanceof ApiError
+          && (reason.code === 40100 || reason.statusCode === 401)
+        Taro.showToast({
+          title: expired ? '登录已过期，请重新登录' : '获取手机号失败，请重试',
+          icon: 'none',
+        })
         return null
       } finally {
         setDecrypting(false)

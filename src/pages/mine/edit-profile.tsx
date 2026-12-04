@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/PageHeader'
 import { FormInput } from '@/components/FormInput'
 import { FormPicker } from '@/components/FormPicker'
 import { Button } from '@/components/Button'
+import { PhoneAuthButton } from '@/components/PhoneAuthButton'
 import { Icon } from '@/components/Icon'
 import { STRINGS } from '@/constants/strings'
 import {
@@ -18,6 +19,7 @@ import {
 } from '@/services/dataService'
 import type { UserProfileAggregated, UserRealnameL2, UserStudentL2, UserEnterpriseL2 } from '@/types/profile'
 import { validateIdCard } from '@/utils/validator'
+import { usePhoneDecrypt } from '@/hooks/usePhoneDecrypt'
 import { isValidStudentName, resetCachedStudentName } from '@/utils/studentName'
 import styles from './edit-profile.module.scss'
 
@@ -93,6 +95,7 @@ function formatResetHours(hours: number | null | undefined): string | null {
 }
 
 export default function EditProfilePage() {
+  const { decrypting, handleGetPhoneNumber } = usePhoneDecrypt()
   const [profile, setProfile] = useState<UserProfileAggregated | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -507,6 +510,14 @@ export default function EditProfilePage() {
             <FormInput label='姓名' placeholder='用于练习与考试成绩统计' value={declaredName} onChange={setDeclaredName} />
             <FormInput label={STRINGS.FORM_EMAIL} placeholder={STRINGS.FORM_EMAIL_PLACEHOLDER} value={email} onChange={setEmail} />
             <FormInput label={STRINGS.FORM_PHONE} placeholder='手机号通过微信授权获取' value={phone} disabled onChange={() => undefined} />
+            <PhoneAuthButton
+              decrypting={decrypting}
+              handleGetPhoneNumber={handleGetPhoneNumber}
+              onPhone={value => {
+                setPhone(value)
+                setTimeout(reloadProfile, 600)
+              }}
+            />
             <Text className={styles.subTitle}>通讯地址</Text>
             <View className={styles.formPair}>
               <View className={styles.formHalf}>

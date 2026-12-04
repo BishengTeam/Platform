@@ -1,0 +1,21 @@
+.row {
+  margin-top: 8px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 72px;
+  padding: 0 28px;
+  border: 1px solid #1677ff;
+  border-radius: 12px;
+  background: #f0f7ff;
+  color: #1677ff;
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.button::after {
+  border: 0;
+}

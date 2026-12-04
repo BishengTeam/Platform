@@ -322,10 +322,17 @@ export default function RegistrationDetailPage() {
     void loadExamBooking()
   })
 
-  const correctionNow = useCertificationBatchClock([], load, kind === 'h3c' || kind === 'nisp', [
+  const correctionNow = useCertificationBatchClock([], load, kind === 'h3c' || kind === 'nisp' || Boolean(rensheRegistration?.correction_due_at), [
     certRegistration?.pending_correction?.due_at || certRegistration?.resubmission_due_at,
+    rensheRegistration?.correction_due_at,
   ])
   const correctionDeadline = correctionDeadlineState(certRegistration, correctionNow)
+  const rensheCorrectionDeadline = correctionDeadlineState(
+    rensheRegistration?.correction_due_at
+      ? { status: 'rejected_awaiting_resubmission', correction_due_at: rensheRegistration.correction_due_at }
+      : null,
+    correctionNow,
+  )
 
   const promptCorrectionField = async (
     field: string,
@@ -1004,7 +1011,12 @@ export default function RegistrationDetailPage() {
                   )}
                 </>
               )}
-              {rensheRegistration.correction_due_at && <View className={sharedStyles.row}><Text className={sharedStyles.label}>补正截止</Text><Text className={sharedStyles.value}>{formatDateTime(rensheRegistration.correction_due_at, '-')}</Text></View>}
+              {rensheCorrectionDeadline && (
+                <View className={`${sharedStyles.correctionNotice} ${rensheCorrectionDeadline.expired ? sharedStyles.correctionExpired : ''}`}>
+                  <Text className={sharedStyles.correctionDeadline}>补正截止：{rensheCorrectionDeadline.label}</Text>
+                  <Text>{rensheCorrectionDeadline.message}</Text>
+                </View>
+              )}
               {rensheRegistration.frozen_at && (
                 <View className={sharedStyles.rejectReason}>
                   <Text>退款处理中，报名资料已冻结：{rensheRegistration.freeze_reason || '-'}</Text>

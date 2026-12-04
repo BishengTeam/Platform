@@ -30,6 +30,7 @@ export function resolveUrl(path: string | null | undefined): string {
 
 import { getToken, getRefreshToken, setAuthTokens, clearAuthTokens, getAuthSessionId, accessTokenExpired } from './authState.ts'
 export { getToken, getRefreshToken, setAuthTokens, clearAuthTokens } from './authState.ts'
+import { requestPhoneGate } from './phoneGate.ts'
 
 // ---- 类型 ----
 
@@ -176,15 +177,14 @@ export async function request<T = unknown>(options: RequestOptions, allowRefresh
       }
       throw new ApiError(result?.message || '登录已过期，请重新登录', 40100, 401)
     }
-    // 手机号闸门（后端 40301? 统一 40101）：未授权手机号 = 游客，清登录态并提示重新授权
+    // 手机号闸门（统一 40101）：保留登录态，交由全局授权宿主引导用户完成微信授权。
     if (
       res.statusCode === 403
       && result?.code === 40101
       && typeof result?.message === 'string'
       && result.message.includes('手机号')
     ) {
-      if (getAuthSessionId() === session) clearAuthTokens()
-      void Taro.showToast({ title: result.message, icon: 'none', duration: 2500 })
+      requestPhoneGate(result.message)
       throw new ApiError(result.message, 40101, 403)
     }
     if ((res.statusCode < 200 || res.statusCode >= 300) && !hasBusinessCode) {
