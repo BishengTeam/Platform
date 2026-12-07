@@ -8,8 +8,10 @@ import { EmptyState } from '@/components/EmptyState'
 import { CustomTabBar } from '@/components/TabBar'
 import { RefreshableScrollView } from '@/components/RefreshableScrollView'
 import { STRINGS } from '@/constants/strings'
+import { ROUTES } from '@/constants/routes'
 import { FEATURES } from '@/constants/features'
 import { getActivityList, getCompetitionList } from '@/services/dataService'
+import { getCurrentExchangeBatch, type CertExchangeBatchInfo } from '@/services/certExchangeService'
 import type { ActivityBrief, CompetitionBrief } from '@/types'
 import type { TagFilterItem } from '@/types/registration'
 import { resolveMediaUrl } from '@/utils/media'
@@ -43,6 +45,8 @@ export default function ActivityZonePage() {
   const [activitiesLoaded, setActivitiesLoaded] = useState(false)
   const [competitionsLoaded, setCompetitionsLoaded] = useState(false)
   const [yingcaiLoaded, setYingcaiLoaded] = useState(false)
+  // 换证中心入口：仅当后台存在「开放中」的批次时出现，未配置时保持专区原样
+  const [exchangeBatch, setExchangeBatch] = useState<CertExchangeBatchInfo | null>(null)
 
   const load = useCallback(() => {
     return Promise.all([
@@ -56,6 +60,7 @@ export default function ActivityZonePage() {
       getActivityList({ category: 'yingcai' }).then((data) => {
         setAllYingcai(data)
       }).catch(() => {}).finally(() => setYingcaiLoaded(true)),
+      getCurrentExchangeBatch().then(setExchangeBatch).catch(() => setExchangeBatch(null)),
     ])
   }, [])
 
@@ -194,6 +199,23 @@ export default function ActivityZonePage() {
 
         <RefreshableScrollView className={styles.body} onRefresh={load}>
           <View className={styles.content}>
+            {mainTab === 'competition' && exchangeBatch && (
+              <View
+                className={styles.exchangeEntry}
+                onClick={() => {
+                  Taro.navigateTo({ url: `/${ROUTES.CERT_EXCHANGE}?batch=${exchangeBatch.id}` })
+                }}
+              >
+                <View className={styles.exchangeMain}>
+                  <Text className={styles.exchangeTitle}>AI 安全竞赛换证中心</Text>
+                  <Text className={styles.exchangeDesc}>
+                    {exchangeBatch.title} · 分数线 {exchangeBatch.pass_score} 分
+                  </Text>
+                </View>
+                <Text className={styles.exchangeAction}>查成绩 ›</Text>
+              </View>
+            )}
+
             {showTagFilter && (
               <TagFilter tags={currentTagFilters} activeTag={currentActiveTag} onChange={onTagChange} />
             )}
