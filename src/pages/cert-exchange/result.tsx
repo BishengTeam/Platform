@@ -54,9 +54,16 @@ export default function CertExchangeResultPage() {
     }
   }
 
-  const copyWechat = () => {
-    if (!batch.wechat_id) return
-    void Taro.setClipboardData({ data: batch.wechat_id })
+  // 未达标咨询方式：后台可配微信号/QQ/电话/邮箱，空值不展示
+  const contacts = [
+    { label: '微信号', value: batch.wechat_id },
+    { label: 'QQ 号', value: batch.contact_qq },
+    { label: '联系电话', value: batch.contact_phone },
+    { label: '邮箱', value: batch.contact_email },
+  ].filter((item) => Boolean(item.value))
+
+  const copyContact = (value: string) => {
+    void Taro.setClipboardData({ data: value })
   }
 
   return (
@@ -113,11 +120,11 @@ export default function CertExchangeResultPage() {
                   <Text className={styles.cardTitle}>报考 {batch.direction_code} 认证</Text>
                   <Text className={styles.noticeText}>
                     未达到换证分数线的同学，可报考 {batch.direction_code} 认证。报名通道开放后会在小程序内通知，
-                    现在可先添加老师微信咨询报考安排。
+                    现在可通过下方「联系方式」咨询报考安排。
                   </Text>
                   <View className={styles.submit}>
                     <Button size='lg' onClick={() => setConsultOpen(true)}>
-                      微信咨询
+                      联系方式
                     </Button>
                   </View>
                 </View>
@@ -140,24 +147,25 @@ export default function CertExchangeResultPage() {
         >
           <View className={styles.consultSheet}>
             <Text className={styles.consultTitle}>报考咨询</Text>
-            {batch.wechat_id && (
-              <View className={styles.wechatRow}>
-                <Text className={styles.wechatLabel}>微信号</Text>
-                <Text className={styles.wechatValue}>{batch.wechat_id}</Text>
-                <Text className={styles.wechatCopy} onClick={copyWechat}>
+            {contacts.map((item) => (
+              <View key={item.label} className={styles.wechatRow}>
+                <Text className={styles.wechatLabel}>{item.label}</Text>
+                <Text className={styles.wechatValue}>{item.value}</Text>
+                <Text className={styles.wechatCopy} onClick={() => copyContact(item.value)}>
                   复制
                 </Text>
               </View>
+            ))}
+            {contacts.length === 0 && !batch.qr_image_url && (
+              <Text className={styles.hint}>老师尚未配置联系方式，请联系活动主办方。</Text>
             )}
-            {batch.qr_image_url ? (
+            {batch.qr_image_url && (
               <Image
                 className={styles.qrImage}
                 src={resolveMediaUrl(batch.qr_image_url)}
                 mode='aspectFit'
                 showMenuByLongpress
               />
-            ) : (
-              <Text className={styles.hint}>咨询二维码暂未配置，请复制微信号添加老师。</Text>
             )}
             {batch.qr_image_url && (
               <Text className={styles.qrHint}>长按二维码识别，或截图后用微信扫一扫</Text>

@@ -9,6 +9,9 @@ export interface CertExchangeBatchInfo {
   fee_yuan: string
   notice: string
   wechat_id: string
+  contact_qq: string
+  contact_phone: string
+  contact_email: string
   qr_image_url: string
   status: string
   open_at: string | null

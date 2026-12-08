@@ -51,11 +51,14 @@ test('the query form asks for 姓名 and 手机号码 and posts only those three
   assert.match(service, /phone,/)
 })
 
-test('below the pass score the result page only offers wechat consultation', async () => {
+test('below the pass score the result page lists every configured contact method', async () => {
   const page = await source('pages/cert-exchange/result.tsx')
 
-  assert.match(page, /微信咨询/)
+  assert.match(page, /联系方式/)
   assert.match(page, /batch\.wechat_id/)
+  assert.match(page, /batch\.contact_qq/)
+  assert.match(page, /batch\.contact_phone/)
+  assert.match(page, /batch\.contact_email/)
   assert.match(page, /batch\.qr_image_url/)
   assert.doesNotMatch(page, /sangfor\/form/)
 })
