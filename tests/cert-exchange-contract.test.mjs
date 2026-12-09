@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
 import { toOrder } from '../src/services/orderMapper.ts'
+import { exchangeOpenTimeText } from '../src/utils/certExchange.ts'
 
 async function source(path) {
   return readFile(new URL(`../src/${path}`, import.meta.url), 'utf8')
@@ -71,4 +72,37 @@ test('below the pass score never tells the student they missed the line', async 
   assert.match(page, /result\.passed &&/)
   assert.match(page, /置换说明/)
   assert.match(index, /置换说明/)
+})
+
+test('the exchange entry lives in the activity sub tab and mirrors the batch settings', async () => {
+  const page = await source('pages/activity-zone/index.tsx')
+
+  // 入口属于「活动」子页，不再插在「竞赛」专区。
+  assert.match(page, /mainTab === 'activity' && \(\s*showActivityEmpty && !exchangeBatch/)
+  assert.doesNotMatch(page, /mainTab === 'competition' && exchangeBatch/)
+  // 作为活动列表里的一张卡片：标题用后台批次名称，副标题用批次开放时间。
+  const entryCard = page.match(/\{exchangeBatch && \(\s*<ZoneCard[\s\S]*?\/>\s*\)\}/)?.[0] ?? ''
+  assert.ok(entryCard, 'exchange entry card should render inside the activity list')
+  assert.match(entryCard, /title=\{exchangeBatch\.title\}/)
+  assert.match(entryCard, /subtitle=\{exchangeOpenTimeText\(exchangeBatch\)\}/)
+  assert.match(entryCard, /ROUTES\.CERT_EXCHANGE/)
+  // 不再出现写死的入口标题或分数线副标题。
+  assert.doesNotMatch(page, /AI 安全竞赛换证中心/)
+  assert.doesNotMatch(page, /分数线 \{exchangeBatch\.pass_score\}/)
+  // 活动列表用卡片列表渲染，入口卡与活动卡同列。
+  const activityBlock = page.match(/mainTab === 'activity' && \([\s\S]*?mainTab === 'competition'/)?.[0] ?? ''
+  assert.match(activityBlock, /<View className=\{styles\.cardList\}>/)
+  assert.ok(activityBlock.indexOf('{exchangeBatch && (') < activityBlock.indexOf('activityData.map'), 'entry card sits above activity cards')
+})
+
+test('the entry subtitle shows the batch window as dates', () => {
+  // 只到日期，不展示后台设置的时分。
+  assert.match(
+    exchangeOpenTimeText({ open_at: '2026-12-08T16:00:00Z', close_at: '2026-12-30T15:59:59Z' }),
+    /^开放时间：\d{4}-\d{2}-\d{2} ~ \d{4}-\d{2}-\d{2}$/,
+  )
+  // 后台「开放时间（留空表示不限）」：单边与全空都要有兜底文案。
+  assert.match(exchangeOpenTimeText({ open_at: '2026-12-08T16:00:00Z', close_at: null }), /^开放时间：\d{4}-\d{2}-\d{2} 起$/)
+  assert.match(exchangeOpenTimeText({ open_at: null, close_at: '2026-12-30T15:59:59Z' }), /^开放时间：截止 \d{4}-\d{2}-\d{2}$/)
+  assert.equal(exchangeOpenTimeText({ open_at: null, close_at: null }), '开放时间：不限')
 })

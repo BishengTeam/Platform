@@ -15,6 +15,7 @@ import { getCurrentExchangeBatch, type CertExchangeBatchInfo } from '@/services/
 import type { ActivityBrief, CompetitionBrief } from '@/types'
 import type { TagFilterItem } from '@/types/registration'
 import { resolveMediaUrl } from '@/utils/media'
+import { exchangeOpenTimeText } from '@/utils/certExchange'
 import styles from './index.module.scss'
 
 type MainTab = 'activity' | 'competition' | 'yingcai'
@@ -45,7 +46,7 @@ export default function ActivityZonePage() {
   const [activitiesLoaded, setActivitiesLoaded] = useState(false)
   const [competitionsLoaded, setCompetitionsLoaded] = useState(false)
   const [yingcaiLoaded, setYingcaiLoaded] = useState(false)
-  // 换证中心入口：仅当后台存在「开放中」的批次时出现，未配置时保持专区原样
+  // 换证中心入口：仅当后台存在「开放中」的批次时出现，挂在「活动」子页，未配置时保持专区原样
   const [exchangeBatch, setExchangeBatch] = useState<CertExchangeBatchInfo | null>(null)
 
   const load = useCallback(() => {
@@ -199,29 +200,12 @@ export default function ActivityZonePage() {
 
         <RefreshableScrollView className={styles.body} onRefresh={load}>
           <View className={styles.content}>
-            {mainTab === 'competition' && exchangeBatch && (
-              <View
-                className={styles.exchangeEntry}
-                onClick={() => {
-                  Taro.navigateTo({ url: `/${ROUTES.CERT_EXCHANGE}?batch=${exchangeBatch.id}` })
-                }}
-              >
-                <View className={styles.exchangeMain}>
-                  <Text className={styles.exchangeTitle}>AI 安全竞赛换证中心</Text>
-                  <Text className={styles.exchangeDesc}>
-                    {exchangeBatch.title} · 分数线 {exchangeBatch.pass_score} 分
-                  </Text>
-                </View>
-                <Text className={styles.exchangeAction}>查成绩 ›</Text>
-              </View>
-            )}
-
             {showTagFilter && (
               <TagFilter tags={currentTagFilters} activeTag={currentActiveTag} onChange={onTagChange} />
             )}
 
             {mainTab === 'activity' && (
-              showActivityEmpty ? (
+              showActivityEmpty && !exchangeBatch ? (
                 <EmptyState
                   icon='gift'
                   title={STRINGS.ACTIVITY_EMPTY_TITLE}
@@ -229,6 +213,18 @@ export default function ActivityZonePage() {
                 />
               ) : (
               <View className={styles.cardList}>
+                {/* 换证中心入口：属于「活动」子页的一张活动卡片（置顶）；标题同步后台批次名称，副标题为批次开放时间 */}
+                {exchangeBatch && (
+                  <ZoneCard
+                    title={exchangeBatch.title}
+                    subtitle={exchangeOpenTimeText(exchangeBatch)}
+                    statusLabel={STRINGS.ACTIVITY_ONGOING}
+                    statusColor='#1677FF'
+                    onCardClick={() => {
+                      Taro.navigateTo({ url: `/${ROUTES.CERT_EXCHANGE}?batch=${exchangeBatch.id}` })
+                    }}
+                  />
+                )}
                 {activityData.map((item) => {
                   const status = getActivityStatusInfo(item)
                   return (

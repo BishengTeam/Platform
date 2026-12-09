@@ -74,38 +74,6 @@
   margin-top: $spacing-sm;
 }
 
-.exchangeEntry {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: $spacing-sm;
-  padding: $spacing-md $spacing-lg;
-  border-radius: $radius-md;
-  background: $color-primary-gradient;
-  color: $color-white;
-}
-
-.exchangeMain {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-2xs;
-}
-
-.exchangeTitle {
-  font-size: $font-base;
-  font-weight: 600;
-}
-
-.exchangeDesc {
-  font-size: $font-2xs;
-  opacity: 0.9;
-}
-
-.exchangeAction {
-  font-size: $font-sm;
-  font-weight: 600;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .action {
     transition-property: opacity;
