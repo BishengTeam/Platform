@@ -177,7 +177,7 @@ export async function request<T = unknown>(options: RequestOptions, allowRefresh
       }
       throw new ApiError(result?.message || '登录已过期，请重新登录', 40100, 401)
     }
-    // 手机号闸门（统一 40101）：保留登录态，交由全局授权宿主引导用户完成微信授权。
+    // 手机号闸门（统一 40101）：保留登录态，交由全局授权宿主引导用户完成手机号授权。
     if (
       res.statusCode === 403
       && result?.code === 40101

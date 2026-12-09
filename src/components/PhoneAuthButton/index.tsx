@@ -17,7 +17,7 @@ export function PhoneAuthButton({
   decrypting,
   handleGetPhoneNumber,
   onPhone,
-  label = '微信一键授权手机号',
+  label = '一键授权手机号',
   disabled = false,
 }: Props) {
   return (

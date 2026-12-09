@@ -219,7 +219,7 @@ export default function IndexPage() {
         <RefreshableScrollView className={styles.main} onRefresh={loadHome}>
           {homeError && <View className={styles.browseNotice} onClick={() => void loadHome()}>首页加载失败，点击重试</View>}
           {!isLoggedIn && <View className={styles.browseNotice} onClick={() => void requireLogin(loginIntent?.target || '/pages/index/index')}>
-            {loginIntent?.parked ? `${loginIntent.purpose}，点击继续办理` : '先浏览，使用个人服务时再登录 · 微信登录／注册'}
+            {loginIntent?.parked ? `${loginIntent.purpose}，点击继续办理` : '先浏览，使用个人服务时再登录 · 手机号快捷登录／注册'}
           </View>}
           <View className={styles.bannerWrap}>
             <ZoneBanner items={(homeData?.banners ?? []).map(b => ({

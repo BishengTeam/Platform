@@ -190,7 +190,7 @@ export function OfflinePaymentPanel({ orderId, title }: { orderId: number; title
     <PhoneAuthButton
       decrypting={decrypting}
       handleGetPhoneNumber={handleGetPhoneNumber}
-      label='微信授权手机号'
+      label='一键授权手机号'
       onPhone={() => {
         setPhoneRequired(false)
         void load()
@@ -326,7 +326,7 @@ export function OfflinePaymentPanel({ orderId, title }: { orderId: number; title
       <PhoneAuthButton
         decrypting={decrypting}
         handleGetPhoneNumber={handleGetPhoneNumber}
-        label='微信授权手机号'
+        label='一键授权手机号'
         onPhone={() => {
           setPhoneRequired(false)
           void load()

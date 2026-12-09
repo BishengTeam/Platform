@@ -115,7 +115,6 @@ export const STRINGS = {
   // ---- Auth Page ----
   AUTH_APP_NAME: '智优学',
   AUTH_APP_SUBTITLE: 'IT 职业认证在线学习平台',
-  AUTH_WECHAT_BTN: '微信用户一键登录',
   AUTH_PHONE_BTN: '手机号快捷登录',
   AUTH_AGREEMENT_PREFIX: '我已阅读并同意',
   AUTH_AGREEMENT_TERMS: '《用户服务协议》',
@@ -183,7 +182,7 @@ export const STRINGS = {
   REGISTRATION_CATEGORY_TITLE: '认证分类',
 
   // ---- Phone Decrypt ----
-  FORM_PHONE_WECHAT_AUTH: '微信一键授权',
+  FORM_PHONE_WECHAT_AUTH: '一键授权手机号',
   FORM_PHONE_WECHAT_AUTHING: '获取中...',
 
   // ---- Identity Check ----

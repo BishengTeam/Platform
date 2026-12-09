@@ -509,7 +509,7 @@ export default function EditProfilePage() {
             <FormInput label='昵称' placeholder='请输入昵称' value={nickname} onChange={setNickname} />
             <FormInput label='姓名' placeholder='用于练习与考试成绩统计' value={declaredName} onChange={setDeclaredName} />
             <FormInput label={STRINGS.FORM_EMAIL} placeholder={STRINGS.FORM_EMAIL_PLACEHOLDER} value={email} onChange={setEmail} />
-            <FormInput label={STRINGS.FORM_PHONE} placeholder='手机号通过微信授权获取' value={phone} disabled onChange={() => undefined} />
+            <FormInput label={STRINGS.FORM_PHONE} placeholder='手机号需一键授权后获取' value={phone} disabled onChange={() => undefined} />
             <PhoneAuthButton
               decrypting={decrypting}
               handleGetPhoneNumber={handleGetPhoneNumber}

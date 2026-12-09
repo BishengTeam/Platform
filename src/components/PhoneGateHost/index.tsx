@@ -33,7 +33,7 @@ export function PhoneGateHost() {
             void Taro.showToast({ title: '手机号已授权，请重试刚才操作', icon: 'none' })
           }}
         >
-          {decrypting ? '授权中…' : '微信授权手机号'}
+          {decrypting ? '授权中…' : '一键授权手机号'}
         </Button>
         <Button className={styles.secondary} onClick={() => setMessage(null)}>稍后处理</Button>
       </View>

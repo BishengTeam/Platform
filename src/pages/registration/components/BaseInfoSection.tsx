@@ -25,7 +25,7 @@ interface Props {
 
 /**
  * 基础信息区域 — 所有认证类型共用
- * 包含：真实姓名、手机号（含微信一键授权）、身份证号
+ * 包含：真实姓名、手机号（含一键授权）、身份证号
  */
 export function BaseInfoSection({
   realName, setRealName,

@@ -47,17 +47,17 @@ export default function AuthPage() {
             })
         } else {
           setIsLoggingIn(false)
-          Taro.showToast({ title: '获取微信授权失败', icon: 'none' })
+          Taro.showToast({ title: '获取登录凭证失败', icon: 'none' })
         }
       },
       fail: () => {
         setIsLoggingIn(false)
-        Taro.showToast({ title: '微信登录失败', icon: 'none' })
+        Taro.showToast({ title: '登录失败，请重试', icon: 'none' })
       },
     })
   }
 
-  /** 微信手机号授权回调：手机号是登录必要条件，拒绝授权则保持游客（不登录）。 */
+  /** 手机号授权回调：手机号是登录必要条件，拒绝授权则保持游客（不登录）。 */
   const handleGetPhoneNumber = (phoneCode?: string) => {
     if (!isAgreed) return
     if (phoneCode) {
@@ -97,7 +97,7 @@ export default function AuthPage() {
             onClick={handleButtonClick}
           >
             <Icon name='message-circle' size={20} color='#ffffff' />
-            <Text className={styles.wechatBtnText}>{isLoggingIn ? '登录中...' : STRINGS.AUTH_WECHAT_BTN}</Text>
+            <Text className={styles.wechatBtnText}>{isLoggingIn ? '登录中...' : STRINGS.AUTH_PHONE_BTN}</Text>
           </Button>
           <Text className={styles.browseLink} onClick={() => { if (!isLoggingIn) void cancelLogin() }}>暂不登录，继续浏览</Text>
 

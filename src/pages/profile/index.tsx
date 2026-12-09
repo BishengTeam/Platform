@@ -119,7 +119,7 @@ export default function ProfilePage() {
               <View className={styles.identityBadge}>
                 <Text className={styles.identityText}>{isLoggedIn ? userStatus : '登录后查看报名、订单及积分'}</Text>
               </View>
-              {!isLoggedIn && <Text className={styles.guestLogin} onClick={event => { event.stopPropagation(); void requireLogin('/pages/profile/index') }}>微信登录</Text>}
+              {!isLoggedIn && <Text className={styles.guestLogin} onClick={event => { event.stopPropagation(); void requireLogin('/pages/profile/index') }}>手机号登录</Text>}
             </View>
             {isLoggedIn && FEATURES.points && userPoints !== null ? (
               <View

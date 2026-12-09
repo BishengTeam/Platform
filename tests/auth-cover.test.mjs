@@ -13,6 +13,11 @@ test('auth cover follows the Zhiyouxue brand system', async () => {
 
   assert.match(strings, /AUTH_APP_NAME: '智优学'/)
   assert.match(strings, /AUTH_APP_SUBTITLE: 'IT 职业认证在线学习平台'/)
+  // 2026-12-09：登录口径由「微信用户一键登录」改为「手机号快捷登录」，仍走 getPhoneNumber 授权
+  assert.match(strings, /AUTH_PHONE_BTN: '手机号快捷登录'/)
+  assert.doesNotMatch(strings, /AUTH_WECHAT_BTN/)
+  assert.match(source, /STRINGS\.AUTH_PHONE_BTN/)
+  assert.match(source, /openType=\{isAgreed && !isLoggingIn \? 'getPhoneNumber' : undefined\}/)
   assert.match(source, /styles\.brand/)
   assert.match(source, /STRINGS\.AUTH_APP_SUBTITLE/)
   assert.match(source, /styles\.actions/)
