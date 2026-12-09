@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Text, View } from '@tarojs/components'
 import Taro, { useLoad } from '@tarojs/taro'
 import { AuthGuard } from '@/components/AuthGuard'
@@ -45,8 +45,6 @@ export default function CertExchangePage() {
       .catch(() => setBatch(null))
       .finally(() => setLoading(false))
   })
-
-  const fee = useMemo(() => (batch ? Number(batch.fee_yuan).toFixed(2) : '0.00'), [batch])
 
   const submit = async () => {
     if (!batch) return
@@ -129,10 +127,6 @@ export default function CertExchangePage() {
               <View className={styles.card}>
                 <Text className={styles.cardTitle}>置换说明</Text>
                 <Text className={styles.noticeText}>{batch.notice || '以活动主办方通知为准。'}</Text>
-                <View className={styles.feeRow}>
-                  <Text className={styles.feeLabel}>换证费</Text>
-                  <Text className={styles.feeValue}>{Number(fee) > 0 ? `¥${fee}` : '免费'}</Text>
-                </View>
               </View>
             </>
           )}

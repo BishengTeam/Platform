@@ -74,6 +74,14 @@ test('below the pass score never tells the student they missed the line', async 
   assert.match(index, /置换说明/)
 })
 
+test('the landing page hides the exchange fee until the score passes', async () => {
+  const index = await source('pages/cert-exchange/index.tsx')
+  const result = await source('pages/cert-exchange/result.tsx')
+
+  assert.doesNotMatch(index, /换证费/)
+  assert.match(result, /换证费/)
+})
+
 test('the exchange entry lives in the activity sub tab and mirrors the batch settings', async () => {
   const page = await source('pages/activity-zone/index.tsx')
 
