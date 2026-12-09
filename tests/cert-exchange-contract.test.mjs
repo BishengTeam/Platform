@@ -62,3 +62,13 @@ test('below the pass score the result page lists every configured contact method
   assert.match(page, /batch\.qr_image_url/)
   assert.doesNotMatch(page, /sangfor\/form/)
 })
+
+test('below the pass score never tells the student they missed the line', async () => {
+  const page = await source('pages/cert-exchange/result.tsx')
+  const index = await source('pages/cert-exchange/index.tsx')
+
+  assert.doesNotMatch(page, /未达到换证线/)
+  assert.match(page, /result\.passed &&/)
+  assert.match(page, /置换说明/)
+  assert.match(index, /置换说明/)
+})

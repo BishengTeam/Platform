@@ -88,9 +88,9 @@ export default function CertExchangeResultPage() {
               <View className={`${styles.hero} ${result.passed ? styles.heroPassed : styles.heroFailed}`}>
                 <Text className={styles.scoreValue}>{result.score}</Text>
                 <Text className={styles.scoreLabel}>竞赛分数</Text>
-                <Text className={styles.badge}>
-                  {result.passed ? `达到换证线（${batch.pass_score} 分）` : `未达到换证线（${batch.pass_score} 分）`}
-                </Text>
+                {result.passed && (
+                  <Text className={styles.badge}>达到换证线（{batch.pass_score} 分）</Text>
+                )}
               </View>
 
               {result.passed ? (
@@ -119,7 +119,7 @@ export default function CertExchangeResultPage() {
                 <View className={styles.card}>
                   <Text className={styles.cardTitle}>报考 {batch.direction_code} 认证</Text>
                   <Text className={styles.noticeText}>
-                    未达到换证分数线的同学，可报考 {batch.direction_code} 认证。报名通道开放后会在小程序内通知，
+                    可报考 {batch.direction_code} 认证，报名通道开放后会在小程序内通知；
                     现在可通过下方「联系方式」咨询报考安排。
                   </Text>
                   <View className={styles.submit}>
@@ -131,7 +131,7 @@ export default function CertExchangeResultPage() {
               )}
 
               <View className={styles.card}>
-                <Text className={styles.cardTitle}>换证说明</Text>
+                <Text className={styles.cardTitle}>置换说明</Text>
                 <Text className={styles.noticeText}>{batch.notice || '以活动主办方通知为准。'}</Text>
               </View>
             </>

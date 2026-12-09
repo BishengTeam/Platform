@@ -127,7 +127,7 @@ export default function CertExchangePage() {
               </View>
 
               <View className={styles.card}>
-                <Text className={styles.cardTitle}>换证说明</Text>
+                <Text className={styles.cardTitle}>置换说明</Text>
                 <Text className={styles.noticeText}>{batch.notice || '以活动主办方通知为准。'}</Text>
                 <View className={styles.feeRow}>
                   <Text className={styles.feeLabel}>换证费</Text>
