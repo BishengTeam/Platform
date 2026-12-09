@@ -54,7 +54,7 @@ export default function CertExchangeResultPage() {
     }
   }
 
-  // 未达标咨询方式：后台可配微信号/QQ/电话/邮箱，空值不展示
+  // 低于分数线时的咨询方式：后台可配微信号/QQ/电话/邮箱，空值不展示
   const contacts = [
     { label: '微信号', value: batch.wechat_id },
     { label: 'QQ 号', value: batch.contact_qq },
