@@ -14,6 +14,7 @@ import {
   type CertExchangeBatchInfo,
 } from '@/services/certExchangeService'
 import { ApiError } from '@/utils/request'
+import { exchangeOpenTimeText } from '@/utils/certExchange'
 import styles from './cert-exchange.module.scss'
 
 const PHONE_RE = /^1[3-9]\d{9}$/
@@ -91,6 +92,7 @@ export default function CertExchangePage() {
                 <Text className={styles.heroMeta}>
                   报考方向 {batch.direction_code} · 分数线 {batch.pass_score} 分
                 </Text>
+                <Text className={styles.heroMeta}>{exchangeOpenTimeText(batch)}</Text>
                 {batch.status === 'closed' && (
                   <Text className={styles.heroClosed}>本批次已结束换证，仅可查询成绩</Text>
                 )}

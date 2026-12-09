@@ -15,7 +15,6 @@ import { getCurrentExchangeBatch, type CertExchangeBatchInfo } from '@/services/
 import type { ActivityBrief, CompetitionBrief } from '@/types'
 import type { TagFilterItem } from '@/types/registration'
 import { resolveMediaUrl } from '@/utils/media'
-import { exchangeOpenTimeText } from '@/utils/certExchange'
 import styles from './index.module.scss'
 
 type MainTab = 'activity' | 'competition' | 'yingcai'
@@ -213,11 +212,11 @@ export default function ActivityZonePage() {
                 />
               ) : (
               <View className={styles.cardList}>
-                {/* 换证中心入口：属于「活动」子页的一张活动卡片（置顶）；标题同步后台批次名称，副标题为批次开放时间 */}
+                {/* 换证中心入口：属于「活动」子页的一张活动卡片（置顶）；与活动卡同构：封面 + 批次名称 + 状态角标 */}
                 {exchangeBatch && (
                   <ZoneCard
+                    coverUrl={resolveMediaUrl(exchangeBatch.cover_url)}
                     title={exchangeBatch.title}
-                    subtitle={exchangeOpenTimeText(exchangeBatch)}
                     statusLabel={STRINGS.ACTIVITY_ONGOING}
                     statusColor='#1677FF'
                     onCardClick={() => {

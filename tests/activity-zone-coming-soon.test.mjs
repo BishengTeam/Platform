@@ -22,7 +22,7 @@ test('activity zone defaults to competition and shows preparing empty states', a
   assert.doesNotMatch(source, /ZoneBanner|currentBanner|bannerWrap/)
   assert.doesNotMatch(source, /`联系：\$\{item\.contact_info\}`/)
   // 活动卡片与竞赛卡片同构：仅封面 + 标题 + 状态角标，明细（时间/地点/描述）一律进详情页。
-  // （换证中心入口卡是活动子页里的一张独立卡片，带副标题，见 cert-exchange-contract 用例）
+  // （换证中心入口卡是活动子页里的一张独立卡片，与活动卡同构、带批次封面，见 cert-exchange-contract 用例）
   const activityBlock = source.match(/mainTab === 'activity' && \([\s\S]*?mainTab === 'competition'/)?.[0] ?? ''
   assert.ok(activityBlock, 'activity list block should exist')
   const activityCards = activityBlock.slice(activityBlock.indexOf('activityData.map'))

@@ -13,6 +13,7 @@ export interface CertExchangeBatchInfo {
   contact_phone: string
   contact_email: string
   qr_image_url: string
+  cover_url: string
   status: string
   open_at: string | null
   close_at: string | null
