@@ -97,6 +97,8 @@ export interface CompetitionBrief {
   /** 详情页展示开关；后端未返回（旧版本）时按展示处理 */
   show_schedule?: boolean
   show_signup?: boolean
+  /** 「我要换证」入口开关：后台按赛事开启，未返回按关闭处理 */
+  show_cert_exchange?: boolean
   tracks: CompetitionTrackBrief[]
   custom_fields: CompetitionCustomField[] | null
   /** 绑定的练习题库；仅详情接口返回，后端未返回（旧版本）或未绑定时不显示入口 */

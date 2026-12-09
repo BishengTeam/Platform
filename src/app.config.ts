@@ -86,6 +86,8 @@ export default defineAppConfig({
       pages: ['view'],
     },
   ],
+  // 跳转其他小程序需要先声明 appid（腾讯文档 / 金数据，换证登记表用）
+  navigateToMiniProgramAppIdList: ['wxd45c635d754dbf59', 'wx34b0738d0eef5f78'],
   tabBar: {
     custom: true,
     color: '#999999',

@@ -82,26 +82,17 @@ test('the landing page hides the exchange fee until the score passes', async () 
   assert.match(result, /换证费/)
 })
 
-test('the exchange entry lives in the activity sub tab and mirrors the batch settings', async () => {
+test('the exchange entry is removed from the activity sub tab', async () => {
   const page = await source('pages/activity-zone/index.tsx')
 
-  // 入口属于「活动」子页，不再插在「竞赛」专区。
-  assert.match(page, /mainTab === 'activity' && \(\s*showActivityEmpty && !exchangeBatch/)
-  assert.doesNotMatch(page, /mainTab === 'competition' && exchangeBatch/)
-  // 作为活动列表里的一张卡片：与活动卡同构，封面 + 批次名称 + 状态角标，不再带副标题。
-  const entryCard = page.match(/\{exchangeBatch && \(\s*<ZoneCard[\s\S]*?\/>\s*\)\}/)?.[0] ?? ''
-  assert.ok(entryCard, 'exchange entry card should render inside the activity list')
-  assert.match(entryCard, /coverUrl=\{resolveMediaUrl\(exchangeBatch\.cover_url\)\}/)
-  assert.match(entryCard, /title=\{exchangeBatch\.title\}/)
-  assert.doesNotMatch(entryCard, /subtitle=/)
-  assert.match(entryCard, /ROUTES\.CERT_EXCHANGE/)
-  // 不再出现写死的入口标题或分数线副标题。
-  assert.doesNotMatch(page, /AI 安全竞赛换证中心/)
-  assert.doesNotMatch(page, /分数线 \{exchangeBatch\.pass_score\}/)
-  // 活动列表用卡片列表渲染，入口卡与活动卡同列。
+  // 2026-12-09 起换证改走竞赛详情页「我要换证」跳外部登记表，活动子页不再挂入口卡。
+  assert.doesNotMatch(page, /exchangeBatch/)
+  assert.doesNotMatch(page, /getCurrentExchangeBatch/)
+  assert.doesNotMatch(page, /CERT_EXCHANGE/)
+  // 活动列表仍是卡片列表渲染。
   const activityBlock = page.match(/mainTab === 'activity' && \([\s\S]*?mainTab === 'competition'/)?.[0] ?? ''
   assert.match(activityBlock, /<View className=\{styles\.cardList\}>/)
-  assert.ok(activityBlock.indexOf('{exchangeBatch && (') < activityBlock.indexOf('activityData.map'), 'entry card sits above activity cards')
+  assert.match(activityBlock, /activityData\.map/)
 })
 
 test('the landing page shows the batch window that the entry card no longer carries', async () => {

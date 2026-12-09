@@ -18,6 +18,8 @@ import {
   signupCompetition,
 } from '@/services/zoneService'
 import { ROUTES } from '@/constants/routes'
+import { CERT_EXCHANGE_FORM_URL } from '@/constants/externalLinks'
+import { openExternalForm } from '@/utils/externalForm'
 import { resolveMediaUrl } from '@/utils/media'
 import { formatDate, formatDateTime } from '@/utils/format'
 import { goBackToActivityZone } from '@/utils/navigation'
@@ -81,6 +83,9 @@ export default function CompetitionDetailPage() {
   const showSignup = competition?.show_signup !== false
   // 后台绑定的练习题库（仅已发布且开启用户入口的题库由后端透出）
   const practiceLibrary = competition?.quiz_library ?? null
+  // 换证登记入口：后台按赛事开启（show_cert_exchange），并配置了表单链接才展示
+  const showExchangeEntry =
+    Boolean(CERT_EXCHANGE_FORM_URL) && competition?.show_cert_exchange === true
 
   const submitEnroll = async () => {
     if (!enrollTrack || submitting) return
@@ -133,7 +138,7 @@ export default function CompetitionDetailPage() {
       {!loading && !competition && <View className={styles.placeholder}>赛事不存在或未发布</View>}
 
       {!loading && competition && (
-        <View className={practiceLibrary ? styles.detailWithFooter : styles.detail}>
+        <View className={practiceLibrary || showExchangeEntry ? styles.detailWithFooter : styles.detail}>
           {competition.poster_url ? (
             // 长图海报完整展示；不接预览/长按菜单，配合附件页落实「不可下载」
             <Image className={styles.poster} src={resolveMediaUrl(competition.poster_url)} mode='widthFix' />
@@ -250,18 +255,30 @@ export default function CompetitionDetailPage() {
         </View>
       )}
 
-      {practiceLibrary && (
+      {(practiceLibrary || showExchangeEntry) && (
         <View className={styles.actionFooter}>
-          <Button
-            variant='primary'
-            size='lg'
-            className={styles.footerBtn}
-            onClick={() => void navigateWithLogin(
-              `/${ROUTES.QUIZ_PREPARE}?scopeType=library&scopeId=${practiceLibrary.id}`,
-            )}
-          >
-            前往题库练习
-          </Button>
+          {showExchangeEntry && (
+            <Button
+              variant='primary'
+              size='lg'
+              className={styles.footerBtn}
+              onClick={() => void openExternalForm(CERT_EXCHANGE_FORM_URL)}
+            >
+              我要换证
+            </Button>
+          )}
+          {practiceLibrary && (
+            <Button
+              variant={showExchangeEntry ? 'secondary' : 'primary'}
+              size='lg'
+              className={styles.footerBtn}
+              onClick={() => void navigateWithLogin(
+                `/${ROUTES.QUIZ_PREPARE}?scopeType=library&scopeId=${practiceLibrary.id}`,
+              )}
+            >
+              前往题库练习
+            </Button>
+          )}
         </View>
       )}
     </View>
