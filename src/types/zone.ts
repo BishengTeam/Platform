@@ -99,6 +99,8 @@ export interface CompetitionBrief {
   show_signup?: boolean
   /** 「我要换证」入口开关：后台按赛事开启，未返回按关闭处理 */
   show_cert_exchange?: boolean
+  /** 换证登记表链接：后台按赛事配置，空则回退内置默认链接 */
+  cert_exchange_url?: string | null
   tracks: CompetitionTrackBrief[]
   custom_fields: CompetitionCustomField[] | null
   /** 绑定的练习题库；仅详情接口返回，后端未返回（旧版本）或未绑定时不显示入口 */

@@ -8,4 +8,5 @@ pnpm-lock.yaml
 pnpm-workspace.yaml
 .DS_Store
 .swc
+.temp-build.log
 *.local

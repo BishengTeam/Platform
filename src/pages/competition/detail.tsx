@@ -83,9 +83,9 @@ export default function CompetitionDetailPage() {
   const showSignup = competition?.show_signup !== false
   // 后台绑定的练习题库（仅已发布且开启用户入口的题库由后端透出）
   const practiceLibrary = competition?.quiz_library ?? null
-  // 换证登记入口：后台按赛事开启（show_cert_exchange），并配置了表单链接才展示
-  const showExchangeEntry =
-    Boolean(CERT_EXCHANGE_FORM_URL) && competition?.show_cert_exchange === true
+  // 换证登记入口：后台按赛事开启（show_cert_exchange），链接优先用赛事配置，空则回退内置默认链接
+  const exchangeFormUrl = competition?.cert_exchange_url?.trim() || CERT_EXCHANGE_FORM_URL
+  const showExchangeEntry = Boolean(exchangeFormUrl) && competition?.show_cert_exchange === true
 
   const submitEnroll = async () => {
     if (!enrollTrack || submitting) return
@@ -262,7 +262,7 @@ export default function CompetitionDetailPage() {
               variant='primary'
               size='lg'
               className={styles.footerBtn}
-              onClick={() => void openExternalForm(CERT_EXCHANGE_FORM_URL)}
+              onClick={() => void openExternalForm(exchangeFormUrl)}
             >
               我要换证
             </Button>

@@ -23,8 +23,6 @@ export const ROUTES = {
   SANGFOR_INDEX: 'pages/sangfor/index',
   SANGFOR_FORM: 'pages/sangfor/form',
   SANGFOR_DETAIL: 'pages/sangfor/detail',
-  CERT_EXCHANGE: 'pages/cert-exchange/index',
-  CERT_EXCHANGE_RESULT: 'pages/cert-exchange/result',
   RENSHE_INDEX: 'pages/renshe/index',
   RENSHE_FORM: 'pages/renshe/form',
   PAYMENT_RESULT: 'pages/payment/result',
