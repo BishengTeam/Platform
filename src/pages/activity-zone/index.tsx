@@ -11,6 +11,7 @@ import { STRINGS } from '@/constants/strings'
 import { ROUTES } from '@/constants/routes'
 import { FEATURES } from '@/constants/features'
 import { getActivityList, getCompetitionList } from '@/services/dataService'
+import { getCurrentExchangeBatch, type CertExchangeBatchInfo } from '@/services/certExchangeService'
 import type { ActivityBrief, CompetitionBrief } from '@/types'
 import type { TagFilterItem } from '@/types/registration'
 import { resolveMediaUrl } from '@/utils/media'
@@ -44,6 +45,8 @@ export default function ActivityZonePage() {
   const [activitiesLoaded, setActivitiesLoaded] = useState(false)
   const [competitionsLoaded, setCompetitionsLoaded] = useState(false)
   const [yingcaiLoaded, setYingcaiLoaded] = useState(false)
+  // 换证中心入口：仅当后台存在「开放中」的批次时出现，挂在「活动」子页，未配置时保持专区原样
+  const [exchangeBatch, setExchangeBatch] = useState<CertExchangeBatchInfo | null>(null)
 
   const load = useCallback(() => {
     return Promise.all([
@@ -57,6 +60,7 @@ export default function ActivityZonePage() {
       getActivityList({ category: 'yingcai' }).then((data) => {
         setAllYingcai(data)
       }).catch(() => {}).finally(() => setYingcaiLoaded(true)),
+      getCurrentExchangeBatch().then(setExchangeBatch).catch(() => setExchangeBatch(null)),
     ])
   }, [])
 
@@ -200,7 +204,7 @@ export default function ActivityZonePage() {
             )}
 
             {mainTab === 'activity' && (
-              showActivityEmpty ? (
+              showActivityEmpty && !exchangeBatch ? (
                 <EmptyState
                   icon='gift'
                   title={STRINGS.ACTIVITY_EMPTY_TITLE}
@@ -208,6 +212,18 @@ export default function ActivityZonePage() {
                 />
               ) : (
               <View className={styles.cardList}>
+                {/* 换证中心入口：属于「活动」子页的一张活动卡片（置顶）；与活动卡同构：封面 + 批次名称 + 状态角标 */}
+                {exchangeBatch && (
+                  <ZoneCard
+                    coverUrl={resolveMediaUrl(exchangeBatch.cover_url)}
+                    title={exchangeBatch.title}
+                    statusLabel={STRINGS.ACTIVITY_ONGOING}
+                    statusColor='#1677FF'
+                    onCardClick={() => {
+                      Taro.navigateTo({ url: `/${ROUTES.CERT_EXCHANGE}?batch=${exchangeBatch.id}` })
+                    }}
+                  />
+                )}
                 {activityData.map((item) => {
                   const status = getActivityStatusInfo(item)
                   return (

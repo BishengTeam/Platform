@@ -38,10 +38,6 @@ export default defineConfig<'vite'>(async (merge, { command }) => {
       'process.env.TARO_APP_CERT_ZONE_VISIBLE': JSON.stringify(String(certZoneVisible)),
       'process.env.TARO_APP_ACTIVITY_VISIBLE': JSON.stringify(String(activityVisible)),
       'process.env.TARO_APP_YINGCAI_VISIBLE': JSON.stringify(String(yingcaiVisible)),
-      // 换证登记表（腾讯文档收集表）：未定义时必须给出默认值，否则产物残留 process.env 会导致页面白屏
-      'process.env.TARO_APP_CERT_EXCHANGE_FORM_URL': JSON.stringify(
-        process.env.TARO_APP_CERT_EXCHANGE_FORM_URL || 'https://docs.qq.com/form/page/DTG9Yd2VTdEp5aHdM',
-      ),
     },
     copy: {
       patterns: [

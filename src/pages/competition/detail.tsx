@@ -18,7 +18,7 @@ import {
   signupCompetition,
 } from '@/services/zoneService'
 import { ROUTES } from '@/constants/routes'
-import { CERT_EXCHANGE_FORM_URL } from '@/constants/externalLinks'
+import { getCurrentExchangeBatch, type CertExchangeBatchInfo } from '@/services/certExchangeService'
 import { openExternalForm } from '@/utils/externalForm'
 import { resolveMediaUrl } from '@/utils/media'
 import { formatDate, formatDateTime } from '@/utils/format'
@@ -36,6 +36,8 @@ export default function CompetitionDetailPage() {
   const [formValues, setFormValues] = useState<CompetitionRegFormValues>(emptyCompetitionRegFormValues())
   const [submitting, setSubmitting] = useState(false)
   const [enrolledTrackIds, setEnrolledTrackIds] = useState<number[]>([])
+  // 该竞赛对应的换证批次：未配置登记表链接时，「我要换证」跳内置换证中心
+  const [exchangeBatch, setExchangeBatch] = useState<CertExchangeBatchInfo | null>(null)
 
   // 后台配置的自定义报名字段
   const customFields = competition?.custom_fields || []
@@ -83,9 +85,40 @@ export default function CompetitionDetailPage() {
   const showSignup = competition?.show_signup !== false
   // 后台绑定的练习题库（仅已发布且开启用户入口的题库由后端透出）
   const practiceLibrary = competition?.quiz_library ?? null
-  // 换证登记入口：后台按赛事开启（show_cert_exchange），链接优先用赛事配置，空则回退内置默认链接
-  const exchangeFormUrl = competition?.cert_exchange_url?.trim() || CERT_EXCHANGE_FORM_URL
-  const showExchangeEntry = Boolean(exchangeFormUrl) && competition?.show_cert_exchange === true
+  // 换证登记入口：后台赛事开关为基础；配置了登记表链接则跳外链，
+  // 未配置链接则跳该竞赛对应的换证批次（后台「证书置换中心」批次上的「对应竞赛」）。
+  const exchangeFormUrl = competition?.cert_exchange_url?.trim() ?? ''
+  const showExchangeSwitch = competition?.show_cert_exchange === true
+
+  useEffect(() => {
+    if (!showExchangeSwitch || exchangeFormUrl || !competitionId) {
+      setExchangeBatch(null)
+      return
+    }
+    let active = true
+    getCurrentExchangeBatch(competitionId)
+      .then((batch) => {
+        if (active) setExchangeBatch(batch)
+      })
+      .catch(() => {
+        if (active) setExchangeBatch(null)
+      })
+    return () => {
+      active = false
+    }
+  }, [showExchangeSwitch, exchangeFormUrl, competitionId])
+
+  const showExchangeEntry = showExchangeSwitch && Boolean(exchangeFormUrl || exchangeBatch?.id)
+
+  const openExchangeEntry = () => {
+    if (exchangeFormUrl) {
+      void openExternalForm(exchangeFormUrl)
+      return
+    }
+    if (exchangeBatch?.id) {
+      Taro.navigateTo({ url: `/${ROUTES.CERT_EXCHANGE}?batch=${exchangeBatch.id}` })
+    }
+  }
 
   const submitEnroll = async () => {
     if (!enrollTrack || submitting) return
@@ -262,7 +295,7 @@ export default function CompetitionDetailPage() {
               variant='primary'
               size='lg'
               className={styles.footerBtn}
-              onClick={() => void openExternalForm(exchangeFormUrl)}
+              onClick={openExchangeEntry}
             >
               我要换证
             </Button>

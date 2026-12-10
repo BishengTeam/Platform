@@ -38,6 +38,10 @@ export default defineAppConfig({
       pages: ['index', 'form', 'detail'],
     },
     {
+      root: 'pages/cert-exchange',
+      pages: ['index', 'result'],
+    },
+    {
       root: 'pages/renshe',
       pages: ['index', 'form'],
     },
