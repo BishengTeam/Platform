@@ -162,7 +162,7 @@ export default function ActivityDetailPage() {
               </View>
               {activity.group_qrcode_url && (
                 <View className={styles.qrcodeWrap}>
-                  <Image className={styles.qrcode} src={activity.group_qrcode_url} mode='aspectFit' />
+                  <Image className={styles.qrcode} src={resolveMediaUrl(activity.group_qrcode_url)} mode='aspectFit' />
                   <Text className={styles.qrcodeTip}>长按识别二维码进答疑群</Text>
                 </View>
               )}

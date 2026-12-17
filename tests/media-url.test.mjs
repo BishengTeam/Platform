@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
 process.env.TARO_APP_API_BASE = 'https://api.ztyyx.cn/'
@@ -30,4 +31,11 @@ test('empty values resolve to an empty string for fallback rendering', () => {
   assert.equal(resolveMediaUrl(''), '')
   assert.equal(resolveMediaUrl(null), '')
   assert.equal(resolveMediaUrl(undefined), '')
+})
+
+test('activity detail resolves uploaded cover and group qrcode before rendering', async () => {
+  const source = await readFile(new URL('../src/pages/activity-zone/detail.tsx', import.meta.url), 'utf8')
+  assert.match(source, /src=\{resolveMediaUrl\(activity\.cover_url\)\}/)
+  assert.match(source, /src=\{resolveMediaUrl\(activity\.group_qrcode_url\)\}/)
+  assert.doesNotMatch(source, /src=\{activity\.group_qrcode_url\}/)
 })
