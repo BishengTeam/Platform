@@ -12,6 +12,7 @@ import {
 } from '@/services/certExchangeService'
 import { ApiError } from '@/utils/request'
 import { resolveMediaUrl } from '@/utils/media'
+import { safeNavigateBack } from '@/utils/navigation'
 import styles from './cert-exchange.module.scss'
 
 export default function CertExchangeResultPage() {
@@ -29,6 +30,10 @@ export default function CertExchangeResultPage() {
 
   const { result, name, phone } = snapshot
   const { batch } = result
+
+  const goBack = () => {
+    void safeNavigateBack({ fallbackUrl: `/pages/cert-exchange/index?batch=${batch.id}` })
+  }
 
   const goPay = async (order?: CertExchangeOrderSummary | null) => {
     if (order && (order.status === 'paid' || order.status === 'completed')) {
@@ -69,7 +74,7 @@ export default function CertExchangeResultPage() {
   return (
     <AuthGuard>
       <View className={styles.page}>
-        <PageHeader title='成绩查询结果' shouldShowBack onBack={() => Taro.navigateBack()} />
+        <PageHeader title='成绩查询结果' shouldShowBack onBack={goBack} />
         <View className={styles.body}>
           {!result.matched ? (
             <View className={styles.card}>
@@ -78,7 +83,7 @@ export default function CertExchangeResultPage() {
                 请核对姓名与手机号是否与报名时一致；如确认无误，请联系活动主办方。
               </Text>
               <View className={styles.submit}>
-                <Button size='lg' variant='secondary' onClick={() => Taro.navigateBack()}>
+                <Button size='lg' variant='secondary' onClick={goBack}>
                   返回重新填写
                 </Button>
               </View>

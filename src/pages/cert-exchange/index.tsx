@@ -15,6 +15,7 @@ import {
 } from '@/services/certExchangeService'
 import { ApiError } from '@/utils/request'
 import { exchangeOpenTimeText } from '@/utils/certExchange'
+import { goBackToActivityZone } from '@/utils/navigation'
 import styles from './cert-exchange.module.scss'
 
 const PHONE_RE = /^1[3-9]\d{9}$/
@@ -73,7 +74,7 @@ export default function CertExchangePage() {
   return (
     <AuthGuard>
       <View className={styles.page}>
-        <PageHeader title='换证中心' shouldShowBack onBack={() => Taro.navigateBack()} />
+        <PageHeader title='换证中心' shouldShowBack onBack={() => void goBackToActivityZone('activity')} />
         <View className={styles.body}>
           {loading && <Text className={styles.hint}>加载中…</Text>}
 
