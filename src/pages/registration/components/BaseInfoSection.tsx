@@ -16,7 +16,9 @@ interface Props {
   /** 微信手机号解密状态 */
   decrypting: boolean
   /** 微信手机号授权回调 */
-  handleGetPhoneNumber: (e: { detail: { encryptedData?: string; iv?: string; errMsg?: string } }) => Promise<string | null>
+  handleGetPhoneNumber: (e: {
+    detail: { code?: string; encryptedData?: string; iv?: string; errMsg?: string }
+  }) => Promise<string | null>
   /** 插入在姓名后面的额外内容（如身份类型切换） */
   afterRealName?: ReactNode
   /** 插入在身份证号后面的额外内容 */

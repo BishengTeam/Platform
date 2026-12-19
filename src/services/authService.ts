@@ -72,8 +72,12 @@ export async function deleteAccount(): Promise<void> {
   await del('/api/user/account')
 }
 
-/** POST /api/user/phone/decrypt — 解密微信手机号 */
-export async function decryptPhone(data: { encrypted_data: string; iv: string }): Promise<{ phone: string }> {
+/** POST /api/user/phone/decrypt — 获取并绑定微信手机号（优先新版 phone_code，兼容 encrypted_data+iv） */
+export async function decryptPhone(data: {
+  phone_code?: string
+  encrypted_data?: string
+  iv?: string
+}): Promise<{ phone: string }> {
   if (USE_MOCK) return { phone: '138****8888' }
   const res = await post<{ phone: string }>('/api/user/phone/decrypt', data as unknown as Record<string, unknown>)
   return res.data
