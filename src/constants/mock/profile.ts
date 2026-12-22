@@ -21,6 +21,7 @@ export const profileGridItems: ProfileMenuItem[] = [
 
 // 功能列表分两组卡片：业务与记录 / 服务与工具。
 // v1 裁剪：订单/视频登录/激活码/查成绩/打卡入口按开关隐藏（「我的报名」保留，内含竞赛报名记录）。
+// 2026-12-18：「我的课堂」入口恢复（课堂与课程购买链路独立，不受学习专区下线影响）。
 export const profileListGroups: ProfileMenuItem[][] = [
   [
     ...(FEATURES.orders
@@ -36,6 +37,7 @@ export const profileListGroups: ProfileMenuItem[][] = [
     ...(FEATURES.examQuery
       ? [{ icon: 'search', label: STRINGS.MINE_EXAM_QUERY_TITLE, route: 'pages/mine/exam-query', iconBg: '#F0FDFA', iconColor: '#0D9488' }]
       : []),
+    { icon: 'book-open', label: STRINGS.PROFILE_GRID_MY_CLASSROOMS, route: 'pages/classroom/join', iconBg: '#EFF6FF', iconColor: '#1D4ED8' },
   ],
   [
     ...(FEATURES.checkin

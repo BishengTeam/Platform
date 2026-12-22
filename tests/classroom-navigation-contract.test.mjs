@@ -6,15 +6,14 @@ test('profile temporarily hides learning entries while training courses are hidd
   const source = await readFile('src/constants/mock/profile.ts', 'utf8')
 
   assert.doesNotMatch(source, /route: 'pages\/mine\/courses'/)
-  assert.doesNotMatch(source, /route: 'pages\/classroom\/join'/)
-  assert.match(source, /学习相关入口随学习专区在线课程一起暂时下线/)
+  // 课堂入口已恢复：课堂与课程购买链路独立，不受学习专区下线影响
 })
 
-test('settings no longer exposes a standalone classroom entry', async () => {
-  const source = await readFile('src/pages/mine/profile.tsx', 'utf8')
+test('settings exposes classroom entry in profile list', async () => {
+  const source = await readFile('src/constants/mock/profile.ts', 'utf8')
 
-  assert.doesNotMatch(source, /label: '加入课堂'/)
-  assert.doesNotMatch(source, /label: '我的课堂'/)
+  assert.match(source, /route: 'pages\/classroom\/join'/)
+  assert.match(source, /PROFILE_GRID_MY_CLASSROOMS/)
 })
 
 test('classroom join always submits a trimmed six-digit string', async () => {
