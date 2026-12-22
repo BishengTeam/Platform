@@ -24,7 +24,7 @@ function driver({ vendor = 'nisp', catalog, getNotice, options = {} }) {
     '@/components/CertificationEnrollment/NoticeDetail': { NoticeDetail: 'NoticeDetail' },
     '@/components/CertAttachmentList': { CertAttachmentList: 'CertAttachmentList' },
     '@/services/certificationJourney': { certificationJourneyService: { catalog: async () => catalog, notice: getNotice, planAttachments: async () => [] } },
-    '@/utils/enrollment': { VENDOR_KEYS: { nisp: 'nisp', h3c: 'h3c' }, currentNotice: () => null, enrollmentBatchLabel: batch => batch.name, enrollmentDeadline: value => value,
+    '@/utils/enrollment': { VENDOR_KEYS: { nisp: 'nisp', h3c: 'h3c', renshe: 'renshe' }, currentNotice: () => null, enrollmentBatchLabel: batch => batch.name, enrollmentDeadline: value => value,
       enrollmentCountdown: () => '', enrollmentFormUrl: (vendor, batch, type) => `${vendor}:${batch.id}:${type}`, rememberNotice: value => remembered.push(value) },
     '@/utils/certificationBatch': { certificationBatchState: batch => ({ canApply: batch.can_apply }) },
     '@/utils/loginCoordinator': { navigateWithLogin: async target => calls.push(target), requireLogin: async () => true },
@@ -115,4 +115,41 @@ test('H3C notice explains that exam time and location are determined by booking'
   const source = readFileSync('src/components/CertificationEnrollment/NoticeDetail.tsx', 'utf8')
   assert.match(source, /'报名审核通过后预约'/)
   assert.match(source, /'考场地址以预约结果为准'/)
+})
+
+test('Renshe notice lets the candidate choose the open declaration type within one batch', async t => {
+  const planId = 88
+  const first = {
+    ...batch(planId, 'RS-PROJ'), plan_id: planId, batch_project_id: 801,
+    skill_level: '中级工', application_type: '学历型',
+    prices: [{ value: 'default', label: '信息安全管理员', price_cents: 18000 }],
+  }
+  const second = { ...first, batch_project_id: 802, application_type: '工龄型' }
+  const seen = []
+  const runtime = driver({
+    vendor: 'renshe',
+    catalog: {
+      subjects: [{ id: 'RS-PROJ', name: '信息安全管理员' }],
+      batches: [first, second],
+    },
+    getNotice: async (vendor, id, _type, batchProjectId) => {
+      seen.push([vendor, id, batchProjectId])
+      const selected = batchProjectId === second.batch_project_id ? second : first
+      return {
+        vendor, subject: { id: 'RS-PROJ', name: '信息安全管理员' }, batch: selected,
+        price: selected.prices[0], notice: { title: '须知', blocks: [] },
+        supplement: { title: '补充', blocks: [] }, notice_hash: `renshe-${selected.batch_project_id}`,
+      }
+    },
+  })
+  t.after(runtime.dispose)
+  await runtime.settle()
+  assert.deepEqual(seen, [])
+  await runtime.pick(2, 1)
+  await runtime.settle()
+  assert.deepEqual(seen.at(-1), ['renshe', planId, 802])
+  await runtime.agree()
+  await runtime.proceed()
+  assert.equal(runtime.remembered[0].batch.batch_project_id, 802)
+  assert.equal(runtime.remembered[0].batch.application_type, '工龄型')
 })
