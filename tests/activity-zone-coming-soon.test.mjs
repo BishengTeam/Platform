@@ -41,12 +41,12 @@ test('activity zone defaults to competition and shows preparing empty states', a
 test('home activity and employment surfaces follow backend content visibility', async () => {
   const source = await readFile(file('pages/index/index.tsx'), 'utf8')
   // 活动入口只随可用内容出现，无活动不补占位。
-  // 2026-11-09 起就业专区关闭；英才计划原位替代，同日起新增金刚区入口（有上架活动才出现，与活动入口同规则）。
+  // 2026-11-09 起就业专区关闭；2026-12-20 起英才专区金刚区入口删除（板块 tab/英才内容保留）。
   assert.match(source, /hasActivities: activities\.length > 0/)
-  assert.match(source, /hasYingcai: FEATURES\.yingcaiZone && yingcaiActivities\.length > 0/)
-  const entries = getHomeQuickEntries({ homeCertEntryVisible: false, certRegistration: true, hasActivities: true, hasYingcai: true })
+  assert.doesNotMatch(source, /hasYingcai/)
+  const entries = getHomeQuickEntries({ homeCertEntryVisible: false, certRegistration: true, hasActivities: true })
   assert.equal(entries.find(item => item.tab === 'activity')?.url, '/pages/activity-zone/index')
-  assert.equal(entries.find(item => item.tab === 'yingcai')?.url, '/pages/activity-zone/index')
+  assert.equal(entries.some(item => item.tab === 'yingcai'), false)
   assert.equal(entries.some(item => item.tab === 'employment'), false)
   assert.doesNotMatch(source, /INDEX_ZONE_COMING_SOON|CERT_REG_PLACEHOLDER_ITEM/)
   const activeSource = source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '')
@@ -91,7 +91,7 @@ test('home king-kong grid keeps the study zone entry visible', async () => {
   const entries = getHomeQuickEntries({ homeCertEntryVisible: false, certRegistration: true, hasActivities: false })
   assert.equal(entries.find(item => item.name === STRINGS.INDEX_ZONE_STUDY)?.url, '/pages/training/index')
   assert.match(source, /getHomeQuickEntries\(\{/)
-  // 列数规则（2026.11.09 起入口最多 6 个）：2/4 个用两列（2×1、2×2），3 个三列，5/6 个三列（3+2、3×2）。
+  // 列数规则（2026-12-20 起入口最多 4 个）：2/4 个用两列（2×1、2×2），3 个三列。
   assert.match(source, /columns=\{\(kingKongItems\.length === 2 \|\| kingKongItems\.length === 4\) \? 2 : 3\}/)
   assert.doesNotMatch(source, /学习专区暂时隐藏/)
 })

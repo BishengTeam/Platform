@@ -113,17 +113,17 @@ test('trim edition suppresses the certification shortcut unless the override is 
   ])
 })
 
-test('yingcai shortcut appears whenever its content is synced, appended after zone entries', () => {
-  // 2026-11-18 起：新闻资讯金刚区入口删除（资讯板块 tab/资讯条保留）；英才计划入口有上架活动即显示。
+test('yingcai no longer appears in the home shortcut grid', () => {
+  // 2026-12-20 起：英才专区金刚区入口删除（首页英才板块 tab 与活动页英才子 tab 保留）。
   const base = { homeCertEntryVisible: false, certRegistration: false }
 
-  const twoEntries = getHomeQuickEntries({ ...base, hasActivities: false, hasYingcai: false })
-  assert.deepEqual(twoEntries.map(item => item.tab), [undefined, 'competition'])
+  const withoutActivity = getHomeQuickEntries({ ...base, hasActivities: false })
+  assert.deepEqual(withoutActivity.map(item => item.tab), [undefined, 'competition'])
 
-  // 屏蔽版口径（认证/活动/在线练习隐藏）：学习/竞赛/英才 三格。
-  const maskedLike = getHomeQuickEntries({ ...base, hasActivities: false, hasYingcai: true })
-  assert.deepEqual(maskedLike.map(item => item.tab), [undefined, 'competition', 'yingcai'])
+  const withActivity = getHomeQuickEntries({ ...base, hasActivities: true })
+  assert.deepEqual(withActivity.map(item => item.tab), [undefined, 'competition', 'activity'])
 
-  const withCert = getHomeQuickEntries({ homeCertEntryVisible: true, certRegistration: true, hasActivities: false, hasYingcai: true })
-  assert.deepEqual(withCert.map(item => item.tab), [undefined, undefined, 'competition', 'yingcai'])
+  const withCert = getHomeQuickEntries({ homeCertEntryVisible: true, certRegistration: true, hasActivities: false })
+  assert.deepEqual(withCert.map(item => item.tab), [undefined, undefined, 'competition'])
+  assert.equal(withCert.some(item => item.tab === 'yingcai'), false)
 })

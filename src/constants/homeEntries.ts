@@ -5,8 +5,6 @@ interface HomeEntryOptions {
   homeCertEntryVisible: boolean
   certRegistration: boolean
   hasActivities: boolean
-  /** 英才计划有上架活动（内容驱动 + yingcaiZone 开关共同决定） */
-  hasYingcai: boolean
 }
 
 /** 只生成实际可用入口，不用占位项补齐网格。 */
@@ -43,16 +41,6 @@ export function getHomeQuickEntries(options: HomeEntryOptions): KingKongItem[] {
       icon: 'gift',
       url: '/pages/activity-zone/index',
       tab: 'activity',
-    })
-  }
-  if (options.hasYingcai) {
-    items.push({
-      name: STRINGS.INDEX_YINGCAI_TAB,
-      bg: '#E6FFFB',
-      iconColor: '#13C2C2',
-      icon: 'star',
-      url: '/pages/activity-zone/index',
-      tab: 'yingcai',
     })
   }
   return items

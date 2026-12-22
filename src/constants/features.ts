@@ -23,7 +23,7 @@ export const FEATURES = {
   certRegistration: EDITION_FEATURES.certRegistration && process.env.TARO_APP_CERT_ZONE_VISIBLE !== 'false',
   /** 活动内容（活动页「活动」子tab+首页在线培训板块+金刚区活动入口）：TARO_APP_ACTIVITY_VISIBLE=false 屏蔽；竞赛/英才不受影响 */
   activityTab: EDITION_FEATURES.activityTab && process.env.TARO_APP_ACTIVITY_VISIBLE !== 'false',
-  /** 英才计划展示层（首页板块 tab+内容卡+金刚区入口+活动页英才子tab）：TARO_APP_YINGCAI_VISIBLE=false 屏蔽；活动详情页保留在包内 */
+  /** 英才计划展示层（首页板块 tab+内容卡+活动页英才子tab）：TARO_APP_YINGCAI_VISIBLE=false 屏蔽；金刚区入口已于 2026-12-20 删除，活动详情页保留在包内 */
   yingcaiZone: EDITION_FEATURES.yingcaiZone && process.env.TARO_APP_YINGCAI_VISIBLE !== 'false',
 }
 

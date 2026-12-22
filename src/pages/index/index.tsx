@@ -208,8 +208,7 @@ export default function IndexPage() {
     homeCertEntryVisible,
     certRegistration: FEATURES.certRegistration,
     hasActivities: activities.length > 0,
-    hasYingcai: FEATURES.yingcaiZone && yingcaiActivities.length > 0,
-  }), [activities.length, yingcaiActivities.length])
+  }), [activities.length])
 
   return (
     <>
