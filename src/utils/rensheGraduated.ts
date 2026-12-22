@@ -39,6 +39,7 @@ export const CHANGE_LABELS: Record<string, string> = {
   'reporting_info.occupation_status': '从事职业', 'reporting_info.ethnicity': '民族', 'reporting_info.political_status': '政治面貌',
   'reporting_info.has_work_experience': '工作经历', 'reporting_info.work_start_date': '参加工作日期', 'reporting_info.enrollment_date': '入学日期',
   'reporting_info.occupation_years': '职业年限', 'reporting_info.work_unit': '工作单位', 'reporting_info.social_insurance_unit': '社保参保单位',
+  'reporting_info.candidate_source': '考生来源', 'reporting_info.social_security_type': '社保缴费类型', 'reporting_info.appraisal_type': '鉴定分类',
   'education_info.school': '毕业院校', 'education_info.institution_type': '院校类型',
   'education_info.education': '学历层次', 'education_info.major': '所学专业',
   'education_info.graduation_date': '毕业日期', 'education_info.certificate_number': '毕业证书编号',
@@ -69,6 +70,9 @@ export function workDateHint(rules: RensheReportingOptions['employment_reporting
 
 export function validateReportingInfo(info: Partial<RensheReportingInfo>, options: RensheReportingOptions): string | null {
   if (!options.occupations.includes(info.occupation_status || '') || !options.ethnicities.includes(info.ethnicity || '') || !options.political_statuses.includes(info.political_status || '') || typeof info.has_work_experience !== 'boolean') return '请选择从事职业、民族、政治面貌及是否参加过工作'
+  if (options.candidate_sources && !options.candidate_sources.includes(info.candidate_source || '')) return '请选择考生来源'
+  if (options.social_security_types && !options.social_security_types.includes(info.social_security_type || '')) return '请选择社保缴费类型'
+  if (options.appraisal_types && !options.appraisal_types.includes(info.appraisal_type || '')) return '请选择鉴定分类'
   const rules = options.employment_reporting
   if (!rules.confirmed) return '本批次报送要求尚未确认，请联系管理员'
   for (const value of [info.work_start_date, info.enrollment_date]) {

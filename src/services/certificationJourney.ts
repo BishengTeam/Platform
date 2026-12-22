@@ -9,6 +9,7 @@ export interface EnrollmentBatch {
   time_segments?: Array<{ id: number; label: string; start_time: string; end_time: string }>
   remaining_count: number; can_apply: boolean; capacity: number; level: '1' | '2' | null
   skill_level: string | null; application_type: string | null
+  conditions?: Array<{ id: string; path_id?: string | null; short_label: string; condition: string; application_type?: string | null; batch_project_id?: number | null }>
   prices: Array<{ value: string; label: string; price_cents: number }>
 }
 export interface EnrollmentCatalog {

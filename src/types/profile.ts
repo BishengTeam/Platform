@@ -169,7 +169,7 @@ export interface UserProfileAggregated {
 
 /** POST /api/user/identity — 提交/修改实名信息（触发审核） */
 export interface UpdateIdentityPayload {
-  user_type: 'student'
+  user_type: 'student' | 'enterprise' | 'social'
   real_name: string
   id_card_number: string
   id_card_front_oss: string

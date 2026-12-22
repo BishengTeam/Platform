@@ -49,6 +49,9 @@ export interface RensheReportingInfo {
   occupation_years?: string | number | null
   work_unit?: string
   social_insurance_unit?: string
+  candidate_source?: '院校学生' | '企业职工' | '社会人员' | ''
+  social_security_type?: '城乡居民' | '企业职工' | '机关事业单位' | ''
+  appraisal_type?: '初次鉴定' | '晋级' | '免考' | ''
 }
 export interface RensheReportingOptions {
   rule_profile?: { admission_paths?: RensheAdmissionPath[]; occupation_name?: string; related_majors?: string; related_occupations?: string; source_conditions?: string[]; project_limits?: string[]; sources?: string[] }
@@ -59,7 +62,10 @@ export interface RensheReportingOptions {
   occupations: string[]
   ethnicities: string[]
   political_statuses: string[]
+  candidate_sources?: string[]
   candidate_source: string
+  social_security_types?: string[]
+  appraisal_types?: string[]
   application_condition: string
   employment_reporting: { confirmed: boolean; work_date_required?: boolean; date_rule: string; years_rule: string; allow_zero_years: boolean }
   commitment_template: { filename: string } | null

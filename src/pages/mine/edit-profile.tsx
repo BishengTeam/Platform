@@ -110,7 +110,7 @@ export default function EditProfilePage() {
   const [address, setAddress] = useState('')
 
   // ---- Level 2 实名 ----
-  const [userType, setUserType] = useState<'student' | 'enterprise'>('student')
+  const [userType, setUserType] = useState<'student' | 'enterprise' | 'social'>('student')
   const [idCardNumber, setIdCardNumber] = useState('')
   const [idCardFrontOss, setIdCardFrontOss] = useState<string | null>(null)
   const [idCardBackOss, setIdCardBackOss] = useState<string | null>(null)
@@ -174,7 +174,7 @@ export default function EditProfilePage() {
       setAddress(p.profile.address || '')
       // L2 实名
       if (p.realname) {
-        setUserType(p.realname.user_type === 'enterprise' ? 'enterprise' : 'student')
+        setUserType(p.realname.user_type === 'enterprise' ? 'enterprise' : p.realname.user_type === 'social' ? 'social' : 'student')
         setIdCardNumber(idCardForEdit(p.realname))
         setIdCardFrontOss(p.realname.id_card_front_oss)
         setIdCardBackOss(p.realname.id_card_back_oss)
@@ -284,7 +284,6 @@ export default function EditProfilePage() {
   // Level 2 提交：实名认证
   // ================================================================
   const handleSubmitIdentity = async () => {
-    if (userType !== 'student') return Taro.showToast({ title: '当前实名认证仅支持学生身份', icon: 'none' })
     if (!idCardNumber.trim()) return Taro.showToast({ title: '请输入身份证号', icon: 'none' })
     const v = validateIdCard(idCardNumber)
     if (!v.valid) return Taro.showToast({ title: v.message, icon: 'none' })
@@ -550,18 +549,15 @@ export default function EditProfilePage() {
             <View className={styles.userTypeRow}>
               <Text className={styles.fieldLabel}>用户类型</Text>
               <View className={styles.userTypeOptions}>
-                <View
-                  className={`${styles.userTypeOption} ${userType === 'student' ? styles.userTypeActive : ''}`}
-                  onClick={() => !isIdentityDisabled && setUserType('student')}
-                >
-                  <Text>学生</Text>
-                </View>
-                <View
-                  className={`${styles.userTypeOption} ${userType === 'enterprise' ? styles.userTypeActive : ''}`}
-                  onClick={() => !isIdentityDisabled && setUserType('enterprise')}
-                >
-                  <Text>企业</Text>
-                </View>
+                {([['student', '院校学生'], ['enterprise', '企业职工'], ['social', '社会人员']] as const).map(([value, label]) => (
+                  <View
+                    key={value}
+                    className={`${styles.userTypeOption} ${userType === value ? styles.userTypeActive : ''}`}
+                    onClick={() => !isIdentityDisabled && setUserType(value)}
+                  >
+                    <Text>{label}</Text>
+                  </View>
+                ))}
               </View>
             </View>
 

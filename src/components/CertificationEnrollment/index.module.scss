@@ -97,3 +97,12 @@
   background: #fff7e6;
   border-radius: 16rpx;
 }
+
+.admissionConditionList { display: flex; flex-direction: column; gap: 14rpx; }
+.admissionCondition { padding: 20rpx 22rpx; background: #f7f8fa; border: 1rpx solid #e5e6eb; border-radius: 14rpx; }
+.admissionConditionActive { background: #f0f7ff; border-color: #1677ff; }
+.admissionConditionMain { display: flex; align-items: flex-start; justify-content: space-between; gap: 16rpx; }
+.admissionConditionTitle { flex: 1; min-width: 0; font-size: 28rpx; line-height: 1.5; color: $cert-text-primary; }
+.admissionConditionTitleActive { color: #1677ff; font-weight: 600; }
+.admissionConditionDetail { flex-shrink: 0; padding: 4rpx 0 4rpx 12rpx; color: #1677ff; font-size: 24rpx; line-height: 1.5; }
+.admissionConditionMeta { display: block; margin-top: 8rpx; color: #1677ff; font-size: 24rpx; line-height: 1.5; }

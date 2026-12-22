@@ -43,7 +43,8 @@ export default function ProfilePage() {
     getUserProfile().then(profile => {
       if (!getToken() || getAuthSessionId() !== session) return
       setUserName(profile.profile.nickname || '微信用户')
-      setUserStatus(profile.realname?.user_type || '点击完善个人资料')
+      const userType = profile.realname?.user_type
+      setUserStatus(userType === 'student' ? '院校学生' : userType === 'enterprise' ? '企业职工' : userType === 'social' ? '社会人员' : '点击完善个人资料')
       if (profile.realname?.avatar_oss) {
         getVerificationMaterialSignedUrl('portrait')
           .then((result) => { if (getToken() && getAuthSessionId() === session) setAvatarUrl(result.url) })

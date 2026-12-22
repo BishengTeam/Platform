@@ -160,4 +160,14 @@
 .agreementLink { color: #165dff; }
 .submissionError { display: block; margin-top: 16px; color: #dc2626; font-size: 24px; line-height: 1.6; }
 .experienceAction { margin-top: 16px; }
+.stepsHeader { display: flex; gap: 6px; padding: 14px 18px 18px; background: #fff; border-bottom: 1px solid #eef1f6; overflow-x: auto; }
+.stepItem { flex: 1; min-width: 88px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 6px 10px; border-top: 4px solid #e5e7eb; color: #8b95a7; font-size: 22px; line-height: 1.3; text-align: center; }
+.stepItemActive { border-top-color: #3366ff; color: #3366ff; font-weight: 600; }
+.stepItemDone { border-top-color: #98b4ff; color: #4d6fd1; }
+.stepIndex { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: #eef2f8; color: inherit; font-size: 22px; }
+.stepItemActive .stepIndex { background: #3366ff; color: #fff; }
+.stepLabel { white-space: nowrap; }
+.stepBar { display: flex; align-items: center; gap: 20px; padding: 20px 28px calc(20px + env(safe-area-inset-bottom)); background: #fff; box-shadow: 0 -4px 20px rgba(15, 23, 42, .06); }
+.stepBackButton { flex: 0 0 34%; }
+.stepNextButton { flex: 1; min-width: 0; }
 @media (max-width: 340px) { .fieldGrid { grid-template-columns: minmax(0, 1fr); } }

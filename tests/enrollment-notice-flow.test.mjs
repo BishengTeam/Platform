@@ -117,11 +117,15 @@ test('H3C notice explains that exam time and location are determined by booking'
   assert.match(source, /'考场地址以预约结果为准'/)
 })
 
-test('Renshe notice lets the candidate choose the open declaration type within one batch', async t => {
+test('Renshe notice lets the candidate choose a concrete admission condition and derives its type', async t => {
   const planId = 88
+  const conditions = [
+    { id: 'p1', path_id: null, short_label: '相关专业毕业', condition: '相关专业毕业（含在读应届）', application_type: '学历型', batch_project_id: 801 },
+    { id: 'p2', path_id: null, short_label: '累计工作满5年', condition: '累计从事本职业或相关职业工作满5年。', application_type: '工龄型', batch_project_id: 802 },
+  ]
   const first = {
     ...batch(planId, 'RS-PROJ'), plan_id: planId, batch_project_id: 801,
-    skill_level: '中级工', application_type: '学历型',
+    skill_level: '中级工', application_type: '学历型', conditions,
     prices: [{ value: 'default', label: '信息安全管理员', price_cents: 18000 }],
   }
   const second = { ...first, batch_project_id: 802, application_type: '工龄型' }
@@ -145,11 +149,25 @@ test('Renshe notice lets the candidate choose the open declaration type within o
   t.after(runtime.dispose)
   await runtime.settle()
   assert.deepEqual(seen, [])
-  await runtime.pick(2, 1)
+  const conditionNodes = runtime.nodes().filter(node => typeof node.props?.['aria-label'] === 'string' && node.props['aria-label'].startsWith('选择申报条件'))
+  assert.equal(conditionNodes.length, 2)
+  conditionNodes[1].props.onClick()
   await runtime.settle()
   assert.deepEqual(seen.at(-1), ['renshe', planId, 802])
   await runtime.agree()
   await runtime.proceed()
   assert.equal(runtime.remembered[0].batch.batch_project_id, 802)
   assert.equal(runtime.remembered[0].batch.application_type, '工龄型')
+
+  // 同一批次内切换具体条件时，必须重新加载并按新条件重新确认须知。
+  const currentConditions = () => runtime.nodes().filter(node => typeof node.props?.['aria-label'] === 'string' && node.props['aria-label'].startsWith('选择申报条件'))
+  currentConditions()[0].props.onClick()
+  await runtime.settle()
+  assert.equal(seen.at(-1)[2], 801)
+  assert.equal(runtime.continueDisabled, true)
+  assert.ok(runtime.nodes().some(node => node.type === 'NoticeDetail'))
+  currentConditions()[1].props.onClick()
+  await runtime.settle()
+  assert.equal(seen.at(-1)[2], 802)
+  assert.equal(runtime.continueDisabled, true)
 })

@@ -58,6 +58,7 @@ export default function RensheFormPage() {
   const { decrypting, handleGetPhoneNumber } = usePhoneDecrypt()
   const [planId, setPlanId] = useState(0)
   const [batchProjectId, setBatchProjectId] = useState(0)
+  const [initialAdmissionPath, setInitialAdmissionPath] = useState('')
   const [applicationId, setApplicationId] = useState<number | null>(null)
   const [plan, setPlan] = useState<RenshePlan | null>(null)
   const [application, setApplication] = useState<RensheApplicationDetail | null>(null)
@@ -73,6 +74,10 @@ export default function RensheFormPage() {
   const [loadError, setLoadError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const identity = useIdentityCheck()
+  const switchProject = useCallback((projectId: number, admissionPath: string) => {
+    setBatchProjectId(projectId)
+    setInitialAdmissionPath(admissionPath)
+  }, [])
   const [batchChecking, setBatchChecking] = useState(false)
   const [batchCheckError, setBatchCheckError] = useState('')
   const [scrollTarget, setScrollTarget] = useState('')
@@ -91,6 +96,7 @@ export default function RensheFormPage() {
   useLoad((options) => {
     setPlanId(Number(options?.plan_id || 0))
     setBatchProjectId(Number(options?.batch_project_id || 0))
+    setInitialAdmissionPath(options?.admission_path ? decodeURIComponent(options.admission_path) : '')
     setApplicationId(Number(options?.application_id || 0) || null)
   })
 
@@ -322,7 +328,7 @@ export default function RensheFormPage() {
   }
 
   if (isSelfReportedRule(plan.renshe_config?.qualification_rule)) {
-    return <GraduatedForm key={`${plan.id}-${activeProjectId || 0}-${application?.id || 0}`} plan={plan} profile={profile} application={application} now={now} batchChecking={batchChecking} batchCheckError={batchCheckError} onRefreshBatch={refreshAvailability} batchProjectId={activeProjectId || undefined} />
+    return <GraduatedForm key={`${plan.id}-${activeProjectId || 0}-${application?.id || 0}`} plan={plan} profile={profile} application={application} now={now} batchChecking={batchChecking} batchCheckError={batchCheckError} onRefreshBatch={refreshAvailability} batchProjectId={activeProjectId || undefined} initialAdmissionPath={initialAdmissionPath} onSwitchProject={switchProject} />
   }
 
   if (identity.phase !== 'verified') {

@@ -49,7 +49,7 @@ export function ConsultationGroupCard({
 
   return (
     <View className={embedded ? styles.embeddedWrapper : styles.card}>
-      {!embedded && <Text className={styles.title}>批次咨询群</Text>}
+      {!embedded && <Text className={styles.title}>负责老师微信</Text>}
       {group.join_instructions && (
         <Text className={styles.instructions}>{group.join_instructions}</Text>
       )}
@@ -65,7 +65,7 @@ export function ConsultationGroupCard({
           />
         )}
       </View>
-      <Text className={styles.hint}>点击二维码可放大，长按识别加入咨询群</Text>
+      <Text className={styles.hint}>点击二维码可放大，长按识别添加负责老师微信</Text>
       {Boolean(group.contact_name || group.contact_phone) && (
         <View className={styles.contactRow}>
           <Text className={styles.contactLabel}>联系人</Text>

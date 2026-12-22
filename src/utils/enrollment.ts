@@ -4,10 +4,10 @@ import { getAuthSessionId } from './authState.ts'
 
 export const CERTIFICATION_LABELS = { h3c: 'H3C认证', nisp: '国家信息安全水平考试认证', renshe: '职业技能等级认证', sangfor: '深信服认证' }
 export const VENDOR_KEYS: Record<string, CertificationVendor> = { H3C: 'h3c', NISP: 'nisp', 人社: 'renshe', 深信服: 'sangfor', h3c: 'h3c', nisp: 'nisp', renshe: 'renshe', sangfor: 'sangfor' }
-export function enrollmentFormUrl(vendor: CertificationVendor, batch: EnrollmentBatch, type: string) {
+export function enrollmentFormUrl(vendor: CertificationVendor, batch: EnrollmentBatch, type: string, admissionPath?: string) {
   const base = `/pages/${vendor}/form?${vendor === 'renshe' ? 'plan_id' : 'batch_id'}=${batch.id}${vendor === 'nisp' ? `&level=${batch.level}` : vendor === 'h3c' ? `&registration_type=${type}` : ''}`
   if (vendor === 'h3c' && batch.batch_product_id) return `${base}&batch_product_id=${batch.batch_product_id}`
-  if (vendor === 'renshe' && batch.batch_project_id) return `${base}&batch_project_id=${batch.batch_project_id}`
+  if (vendor === 'renshe' && batch.batch_project_id) return `${base}&batch_project_id=${batch.batch_project_id}${admissionPath ? `&admission_path=${encodeURIComponent(admissionPath)}` : ''}`
   return base
 }
 export function enrollmentDetailUrl(vendor: CertificationVendor, id: number) {

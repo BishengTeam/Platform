@@ -15,7 +15,7 @@ const USE_MOCK = false
 /** 实名认证信息（对齐后端 RealnameResponse） */
 export interface IdentityInfo {
   /** 未提交/被驳回清空时，后端返回 null */
-  user_type: 'student' | null
+  user_type: 'student' | 'enterprise' | 'social' | null
   real_name: string | null
   id_card_number: string | null
   id_card_front_oss: string | null
@@ -85,7 +85,7 @@ export async function decryptPhone(data: {
 
 /** POST /api/user/identity — 提交实名认证 */
 export async function submitIdentity(data: {
-  user_type: 'student'
+  user_type: 'student' | 'enterprise' | 'social'
   real_name: string
   id_card_number: string
   id_card_front_oss: string
@@ -96,7 +96,7 @@ export async function submitIdentity(data: {
 }): Promise<IdentityInfo> {
   if (USE_MOCK) {
     return {
-      user_type: 'student',
+      user_type: data.user_type,
       real_name: data.real_name,
       id_card_number: data.id_card_number.slice(0, 4) + '**********' + data.id_card_number.slice(-4),
       id_card_front_oss: data.id_card_front_oss || 'renshe/source/1/mock-front.jpg',
