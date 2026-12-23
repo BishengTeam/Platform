@@ -301,6 +301,7 @@ export async function getUserProfile(): Promise<UserProfileAggregated> {
         nickname: '张三',
         email: 'zhangsan@example.com',
         phone: '138****1234',
+        phone_raw: '13800001234',
         province: '四川',
         city: '成都',
         address: '高新区天府大道 999 号',
@@ -359,6 +360,7 @@ export async function getUserProfile(): Promise<UserProfileAggregated> {
       nickname: d.nickname || null,
       email: d.email || null,
       phone: d.phone || null,
+      phone_raw: d.phone_raw || null,
       province: d.province || null,
       city: d.city || null,
       address: d.address || null,
@@ -416,7 +418,7 @@ export async function updateUserProfile(data: UserProfileUpdatePayload): Promise
   if (USE_MOCK) return {
     openid: 'mock-openid',
     created_at: new Date(0).toISOString(),
-    profile: { nickname: data.nickname || '张三', email: data.email || 'zhangsan@example.com', phone: '138****1234', province: data.province || null, city: data.city || null, address: data.address || null, declared_name: data.declared_name || null },
+    profile: { nickname: data.nickname || '张三', email: data.email || 'zhangsan@example.com', phone: '138****1234', phone_raw: '13800001234', province: data.province || null, city: data.city || null, address: data.address || null, declared_name: data.declared_name || null },
     realname: { user_type: 'student', real_name: '张三', id_card: '110101********1234', id_card_front_oss: null, id_card_back_oss: null, gender: '男', age: 35, census_register: '北京', identity_status: 'verified', reject_reason: null, verified_at: '2026-06-01T00:00:00Z', id_card_raw: '110101199001011234', last_name_zh: null, first_name_zh: null, last_name_en: null, first_name_en: null, avatar_oss: null, birth_date: null, zip_code: null, political_status: null, ethnicity: null },
     student: { education: '本科', school: '清华大学', major: '计算机科学与技术', student_card_oss: null, student_status: 'verified', reject_reason: null, verified_at: '2026-06-01T00:00:00Z', enrollment_pdf_oss: null, degree_cert_oss: null },
     level2_edit_count: 0,
@@ -753,7 +755,7 @@ export async function updateIdentity(data: UpdateIdentityPayload): Promise<UserP
   if (USE_MOCK) {
     return {
       ...MOCK_PROFILE_META,
-      profile: { nickname: '张三', email: 'zhangsan@example.com', phone: '138****1234', province: null, city: null, address: null },
+      profile: { nickname: '张三', email: 'zhangsan@example.com', phone: '138****1234', phone_raw: '13800001234', province: null, city: null, address: null },
       realname: {
         user_type: data.user_type || 'student',
         real_name: data.real_name || '张三',
@@ -784,7 +786,7 @@ export async function submitStudent(data: SubmitStudentPayload): Promise<UserPro
   if (USE_MOCK) {
     return {
       ...MOCK_PROFILE_META,
-      profile: { nickname: '张三', email: 'zhangsan@example.com', phone: '138****1234', province: null, city: null, address: null },
+      profile: { nickname: '张三', email: 'zhangsan@example.com', phone: '138****1234', phone_raw: '13800001234', province: null, city: null, address: null },
       realname: { user_type: 'student', real_name: '张三', id_card: '110101********1234', id_card_front_oss: null, id_card_back_oss: null, gender: '男', age: 35, census_register: '北京', identity_status: 'verified', reject_reason: null, verified_at: '2026-06-01T00:00:00Z', id_card_raw: '110101199001011234', last_name_zh: null, first_name_zh: null, last_name_en: null, first_name_en: null, avatar_oss: null, birth_date: null, zip_code: null, political_status: null, ethnicity: null },
       student: { ...data, student_card_oss: data.student_card_oss || null, student_status: 'pending', reject_reason: null, verified_at: null, enrollment_pdf_oss: data.enrollment_pdf_oss || null, degree_cert_oss: data.degree_cert_oss || null },
       level2_edit_count: 1,
@@ -800,7 +802,7 @@ export async function updateStudent(data: UpdateStudentPayload): Promise<UserPro
   if (USE_MOCK) {
     return {
       ...MOCK_PROFILE_META,
-      profile: { nickname: '张三', email: 'zhangsan@example.com', phone: '138****1234', province: null, city: null, address: null },
+      profile: { nickname: '张三', email: 'zhangsan@example.com', phone: '138****1234', phone_raw: '13800001234', province: null, city: null, address: null },
       realname: { user_type: 'student', real_name: '张三', id_card: '110101********1234', id_card_front_oss: null, id_card_back_oss: null, gender: '男', age: 35, census_register: '北京', identity_status: 'verified', reject_reason: null, verified_at: '2026-06-01T00:00:00Z', id_card_raw: '110101199001011234', last_name_zh: null, first_name_zh: null, last_name_en: null, first_name_en: null, avatar_oss: null, birth_date: null, zip_code: null, political_status: null, ethnicity: null },
       student: { education: data.education || '本科', school: data.school || '清华大学', major: data.major || '计算机科学与技术', student_card_oss: data.student_card_oss || null, student_status: 'pending', reject_reason: null, verified_at: null, enrollment_pdf_oss: data.enrollment_pdf_oss || null, degree_cert_oss: data.degree_cert_oss || null },
       level2_edit_count: 1,
@@ -826,7 +828,7 @@ export async function submitEnterprise(data: SubmitEnterprisePayload): Promise<U
   if (USE_MOCK) {
     return {
       ...MOCK_PROFILE_META,
-      profile: { nickname: '张三', email: 'zhangsan@example.com', phone: '138****1234', province: null, city: null, address: null },
+      profile: { nickname: '张三', email: 'zhangsan@example.com', phone: '138****1234', phone_raw: '13800001234', province: null, city: null, address: null },
       realname: { user_type: 'enterprise', real_name: '张三', id_card: '110101********1234', id_card_front_oss: null, id_card_back_oss: null, gender: '男', age: 35, census_register: '北京', identity_status: 'verified', reject_reason: null, verified_at: '2026-06-01T00:00:00Z', id_card_raw: '110101199001011234', last_name_zh: null, first_name_zh: null, last_name_en: null, first_name_en: null, avatar_oss: null, birth_date: null, zip_code: null, political_status: null, ethnicity: null },
       enterprise: { ...data, enterprise_status: 'pending', reject_reason: null, verified_at: null },
       level2_edit_count: 1,
@@ -842,7 +844,7 @@ export async function updateEnterprise(data: UpdateEnterprisePayload): Promise<U
   if (USE_MOCK) {
     return {
       ...MOCK_PROFILE_META,
-      profile: { nickname: '张三', email: 'zhangsan@example.com', phone: '138****1234', province: null, city: null, address: null },
+      profile: { nickname: '张三', email: 'zhangsan@example.com', phone: '138****1234', phone_raw: '13800001234', province: null, city: null, address: null },
       realname: { user_type: 'enterprise', real_name: '张三', id_card: '110101********1234', id_card_front_oss: null, id_card_back_oss: null, gender: '男', age: 35, census_register: '北京', identity_status: 'verified', reject_reason: null, verified_at: '2026-06-01T00:00:00Z', id_card_raw: '110101199001011234', last_name_zh: null, first_name_zh: null, last_name_en: null, first_name_en: null, avatar_oss: null, birth_date: null, zip_code: null, political_status: null, ethnicity: null },
       enterprise: { organization: data.organization || '新华三集团', enterprise_status: 'pending', reject_reason: null, verified_at: null },
       level2_edit_count: 1,

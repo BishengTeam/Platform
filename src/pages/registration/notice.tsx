@@ -6,7 +6,7 @@ import { Button } from '@/components/Button'
 import { SelectSheet } from '@/components/SelectSheet'
 import { NoticeDetail } from '@/components/CertificationEnrollment/NoticeDetail'
 import { certificationJourneyService, type CertificationVendor, type EnrollmentCatalog, type EnrollmentNotice } from '@/services/certificationJourney'
-import { VENDOR_KEYS, currentNotice, enrollmentBatchLabel, enrollmentCountdown, enrollmentFormUrl, rememberNotice } from '@/utils/enrollment'
+import { VENDOR_KEYS, currentNotice, enrollmentCountdown, enrollmentFormUrl, rememberNotice } from '@/utils/enrollment'
 import { certificationBatchState } from '@/utils/certificationBatch'
 import { navigateWithLogin, requireLogin } from '@/utils/loginCoordinator'
 import { safeNavigateBack } from '@/utils/navigation'
@@ -94,6 +94,9 @@ export default function EnrollmentNoticePage() {
   const isRenshe = vendor === 'renshe'
   const batches = (catalog?.batches || []).filter(batch => batch.subject_id === subjectId && certificationBatchState(batch, now).canApply)
   const batchPlans = Array.from(new Map(batches.map(item => [item.id, item])).values())
+  // 用户已选中的批次（按 plan/批次 id）。人社同一批次会展开成多条报考项目，
+  // 具体项目要等申报条件选中后才能确定，但批次本身的显示与等级选择不应等到那时。
+  const selectedPlan = batchPlans.find(item => item.id === batchId)
   const batchOptions = batches.filter(item => item.id === batchId)
   const levelValues = Array.from(new Set(batchOptions.map(item => item.skill_level || '')))
   const levelKey = levelValues.join('|')
@@ -173,8 +176,8 @@ export default function EnrollmentNoticePage() {
         <View className={styles.field}><Text className={styles.label}>报考科目</Text>
           <View className={styles.picker} aria-role='button' aria-label='选择报考科目' onClick={() => { if (!subjectDisabled) setSheet('subject') }}>{catalog?.subjects.find(item => item.id === subjectId)?.name || '请选择科目'} ▾</View></View>
         <View className={styles.field}><Text className={styles.label}>报名批次</Text>
-          <View className={styles.picker} aria-role='button' aria-label='选择报名批次' onClick={() => { if (!batchDisabled) setSheet('batch') }}>{batch ? enrollmentBatchLabel(batch) : subjectId ? batchPlans.length ? '请选择批次' : '该科目暂无可报名批次' : '请先选择科目'} ▾</View></View>
-        {isRenshe && batch && levelValues.length > 0 && <View className={styles.field}><Text className={styles.label}>报考等级</Text>
+          <View className={styles.picker} aria-role='button' aria-label='选择报名批次' onClick={() => { if (!batchDisabled) setSheet('batch') }}>{selectedPlan ? selectedPlan.name : subjectId ? batchPlans.length ? '请选择批次' : '该科目暂无可报名批次' : '请先选择科目'} ▾</View></View>
+        {isRenshe && selectedPlan && levelValues.length > 0 && <View className={styles.field}><Text className={styles.label}>报考等级</Text>
           <View className={styles.picker} aria-role='button' aria-label='选择报考等级' onClick={() => { if (!busy) setSheet('level') }}>{level || '请选择报考等级'} ▾</View></View>}
         {isRenshe && level && <View className={styles.field}>
           <Text className={styles.label}>申报条件</Text>

@@ -30,7 +30,7 @@ import styles from './renshe.module.scss'
 import GraduatedForm from './graduated-form'
 import { ConfirmationSummary } from '@/components/CertificationEnrollment/ConfirmationSummary'
 import { useEnrollmentConfirmation } from '@/hooks/useEnrollmentConfirmation'
-import { enrollmentContactDraft } from '@/utils/enrollment'
+import { enrollmentContactDraft, enrollmentPhone } from '@/utils/enrollment'
 import { clearEnrollmentDraft, loadEnrollmentDraft, saveEnrollmentDraft } from '@/utils/enrollmentFormDraft'
 import ReportingFields from './reporting-fields'
 import { correctionAvailable, validateReportingInfo, isSelfReportedRule, rensheBatchWindow } from '@/utils/rensheGraduated'
@@ -124,7 +124,7 @@ export default function RensheFormPage() {
       setProfile(profileDetail)
       setApplication(applicationDetail)
       const draft = applicationDetail?.draft_data
-      setPhone(draft?.contact_phone || enrollmentContactDraft().phone || profileDetail?.profile.phone || '')
+      setPhone(enrollmentPhone(draft?.contact_phone, enrollmentContactDraft().phone, profileDetail?.profile.phone_raw))
       setEmail(draft?.email || enrollmentContactDraft().email || profileDetail?.profile.email || '')
       setAddress(draft?.mailing_address || enrollmentContactDraft().address || profileDetail?.profile.address || '')
       if (!isSelfReportedRule(resolvedConfig?.qualification_rule)) {
@@ -361,7 +361,8 @@ export default function RensheFormPage() {
     <AuthGuard>
       <View className={styles.page}>
         <PageHeader title='职业技能等级认证报名' shouldShowBack />
-        <ScrollView className={`${styles.body} ${styles.bodyWithFooter}`} scrollY scrollIntoView={scrollTarget} scrollWithAnimation>
+        <ScrollView className={styles.scrollView} scrollY scrollIntoView={scrollTarget} scrollWithAnimation>
+          <View className={`${styles.scrollContent} ${styles.bodyWithFooter}`}>
           <ConfirmationSummary vendor='renshe' batchId={planId} batchProjectId={activeProjectId || undefined} notice={confirmation.notice} correcting={correcting} contact={{ phone, email, address }} disabled={submitting} onNoticeConfirmed={confirmation.acceptNotice} />
           {(batchCheckError || batchChecking || !applicationEditable) && <View className={styles.warning}><Text>{batchChecking ? '正在核验批次状态…' : newRegistrationBlocked ? '当前报考项目已下架，不能新建报名；已有报名仍可继续办理' : batchCheckError || (correcting ? '当前报名不在有效补正期内' : availability.message || '请在我的报名查看已提交的报名')}</Text><Button variant='secondary' onClick={() => void refreshAvailability()}>刷新批次状态</Button></View>}
           <View className={styles.card}>
@@ -402,7 +403,7 @@ export default function RensheFormPage() {
             </View>
             <View className={styles.row}>
               <Text className={styles.label}>身份证号</Text>
-              <Text className={styles.value}>{realname?.id_card || '-'}</Text>
+            <Text className={styles.value}>{realname?.id_card_raw || realname?.id_card || '-'}</Text>
             </View>
             <View className={styles.row}>
               <Text className={styles.label}>学校</Text>
@@ -510,6 +511,7 @@ export default function RensheFormPage() {
             <Text className={styles.sectionTitle}>费用</Text>
             <PriceRow label='报名费' value={plan.price_cents / 100} />
             <PriceRow label='合计' value={plan.price_cents / 100} isTotal />
+          </View>
           </View>
         </ScrollView>
 

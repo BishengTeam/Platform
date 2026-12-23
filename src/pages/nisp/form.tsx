@@ -1,6 +1,6 @@
 import { useEnrollmentConfirmation } from '@/hooks/useEnrollmentConfirmation'
 import { ConfirmationSummary } from '@/components/CertificationEnrollment/ConfirmationSummary'
-import { enrollmentContactDraft, enrollmentDetailUrl } from '@/utils/enrollment'
+import { enrollmentContactDraft, enrollmentDetailUrl, enrollmentPhone } from '@/utils/enrollment'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { View, Text, ScrollView, Picker } from '@tarojs/components'
 import Taro, { useDidShow, useLoad } from '@tarojs/taro'
@@ -111,7 +111,7 @@ export default function NispFormPage() {
       education: draft.education || old.education,
       province: draft.province || old.province,
       zip_code: draft.zip_code || old.zip_code,
-      phone: draft.phone || old.phone,
+      phone: enrollmentPhone(draft.phone) || old.phone,
       email: draft.email || old.email,
       address: draft.address || old.address,
     }))
@@ -146,7 +146,7 @@ export default function NispFormPage() {
         major: profile.student?.major || old.major,
         school: profile.student?.school || old.school,
         education: profile.student?.education || old.education,
-        phone: old.phone || enrollmentContactDraft().phone || profile.profile.phone || '',
+        phone: enrollmentPhone(old.phone, enrollmentContactDraft().phone, profile.profile.phone_raw),
         email: old.email || enrollmentContactDraft().email || profile.profile.email || '',
         address: old.address || enrollmentContactDraft().address || profile.profile.address || '',
       }))

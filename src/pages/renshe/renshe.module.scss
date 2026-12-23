@@ -17,6 +17,22 @@
   padding-bottom: calc(32px + env(safe-area-inset-bottom));
 }
 
+// 原生 ScrollView 自身的 padding 会形成不可见的裁剪死区（内容在 padding 区被裁掉），
+// 所以滚动容器不加内边距，把内边距和底部留白移到内部内容容器上。
+.scrollView {
+  box-sizing: border-box;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow-x: hidden;
+}
+
+.scrollContent {
+  box-sizing: border-box;
+  padding: 24px 28px;
+  padding-bottom: calc(32px + env(safe-area-inset-bottom));
+}
+
 .card { @include form.card; border: 0; margin-bottom: 24px; }
 
 .cardHeader {

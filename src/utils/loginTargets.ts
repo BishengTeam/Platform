@@ -42,6 +42,7 @@ export function safeLoginTarget(raw: string, partial = false): string | null {
       seen.add(key)
       const valid = NUMERIC_PARAMS.has(key) ? /^[1-9]\d{0,9}$/.test(value)
         : key === 'cert_code' ? /^[\w.-]{1,64}$/.test(value)
+          : key === 'admission_path' ? route === ROUTES.RENSHE_FORM && /^[a-z][a-z0-9_]{0,63}$/.test(value)
           : key === 'scopeName' ? SCOPE_NAME_RE.test(value)
             : Boolean(ENUM_PARAMS[key]?.includes(value))
       if (!valid) return null

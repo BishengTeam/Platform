@@ -149,7 +149,7 @@ export default function PersonalInfoPage() {
           <View className={styles.card}>
             <Text className={styles.cardTitle}>基础信息</Text>
             {field('邮箱', l1.email)}
-            {field('手机号', l1.phone)}
+        {field('手机号', l1.phone_raw || l1.phone)}
             {fieldPair('省', l1.province, '市', l1.city)}
             {field('地址', l1.address)}
           </View>
@@ -165,7 +165,7 @@ export default function PersonalInfoPage() {
               </Text>
             </View>
             {field('真实姓名', realname?.real_name)}
-            {field('身份证号', realname?.id_card)}
+        {field('身份证号', realname?.id_card_raw || realname?.id_card)}
             {field('性别', genderMap[realname?.gender || ''] || realname?.gender || '-')}
             {field('年龄', realname?.age != null ? `${realname.age} 岁` : '-')}
             {field('户籍', realname?.census_register)}

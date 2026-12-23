@@ -1,6 +1,6 @@
 import { useEnrollmentConfirmation } from '@/hooks/useEnrollmentConfirmation'
 import { ConfirmationSummary } from '@/components/CertificationEnrollment/ConfirmationSummary'
-import { enrollmentContactDraft, enrollmentDetailUrl } from '@/utils/enrollment'
+import { enrollmentContactDraft, enrollmentDetailUrl, enrollmentPhone } from '@/utils/enrollment'
 import { clearEnrollmentDraft, loadEnrollmentDraft, saveEnrollmentDraft } from '@/utils/enrollmentFormDraft'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Input, Text, View, Picker, RadioGroup, Radio, Label } from '@tarojs/components'
@@ -109,7 +109,7 @@ export default function H3CFormPage() {
       ...old,
       school: draft.school || old.school,
       address: draft.address || old.address,
-      phone: draft.phone || old.phone,
+      phone: enrollmentPhone(draft.phone) || old.phone,
       email: draft.email || old.email,
       education: draft.education || old.education,
       first_name_en: draft.first_name_en || old.first_name_en,
@@ -143,7 +143,7 @@ export default function H3CFormPage() {
         candidate_idcard: data.candidate_idcard || '',
         school: data.school || '',
         address: enrollmentContactDraft().address || data.address || '',
-        phone: enrollmentContactDraft().phone || data.phone || '',
+        phone: enrollmentPhone(enrollmentContactDraft().phone, data.phone),
         email: enrollmentContactDraft().email || data.email || '',
         education: H3C_EDUCATIONS.includes(data.education || '') ? data.education! : '',
         first_name_en: data.first_name_en || '',

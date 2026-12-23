@@ -167,7 +167,7 @@ export default function EditProfilePage() {
       setNickname(p.profile.nickname || '')
       setDeclaredName(p.profile.declared_name || '')
       setEmail(p.profile.email || '')
-      setPhone(p.profile.phone || '')
+      setPhone(p.profile.phone_raw || p.profile.phone || '')
       // L1 地址
       setProvince(p.profile.province || '')
       setCity(p.profile.city || '')

@@ -1,6 +1,6 @@
 import { useEnrollmentConfirmation } from '@/hooks/useEnrollmentConfirmation'
 import { ConfirmationSummary } from '@/components/CertificationEnrollment/ConfirmationSummary'
-import { enrollmentContactDraft, enrollmentDetailUrl } from '@/utils/enrollment'
+import { enrollmentContactDraft, enrollmentDetailUrl, enrollmentPhone } from '@/utils/enrollment'
 import { clearEnrollmentDraft, loadEnrollmentDraft, saveEnrollmentDraft } from '@/utils/enrollmentFormDraft'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { View, Text, ScrollView } from '@tarojs/components'
@@ -71,13 +71,13 @@ export default function SangforFormPage() {
         const info = await sangforService.batch(batchId)
         if (!active) return
         setBatch(info)
-        setForm(old => ({ ...old, phone: old.phone || enrollmentContactDraft().phone || profile.profile.phone || '', email: old.email || enrollmentContactDraft().email || profile.profile.email || '', mailing_address: old.mailing_address || enrollmentContactDraft().address || '',
+        setForm(old => ({ ...old, phone: enrollmentPhone(old.phone, enrollmentContactDraft().phone, profile.profile.phone_raw), email: old.email || enrollmentContactDraft().email || profile.profile.email || '', mailing_address: old.mailing_address || enrollmentContactDraft().address || '',
           organization: old.organization || profile.enterprise?.organization || '', first_name: old.first_name || realname?.first_name_en || '', last_name: old.last_name || realname?.last_name_en || '' }))
         // 本地暂存最后覆盖：考生明确填过的内容不被资料带出覆盖
         const local = loadEnrollmentDraft<Partial<SangforValues>>(`sangfor:${batchId}`)
         if (local) setForm(old => ({
           ...old,
-          phone: local.phone || old.phone,
+          phone: enrollmentPhone(local.phone) || old.phone,
           organization: local.organization || old.organization,
           first_name: local.first_name || old.first_name,
           last_name: local.last_name || old.last_name,

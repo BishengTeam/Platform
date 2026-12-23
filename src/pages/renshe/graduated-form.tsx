@@ -1,6 +1,6 @@
 import { useEnrollmentConfirmation } from '@/hooks/useEnrollmentConfirmation'
 import { ConfirmationSummary } from '@/components/CertificationEnrollment/ConfirmationSummary'
-import { enrollmentContactDraft, enrollmentDetailUrl } from '@/utils/enrollment'
+import { enrollmentContactDraft, enrollmentDetailUrl, enrollmentPhone } from '@/utils/enrollment'
 import { clearEnrollmentDraft, loadEnrollmentDraft, saveEnrollmentDraft } from '@/utils/enrollmentFormDraft'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Checkbox, Picker, ScrollView, Text, View } from '@tarojs/components'
@@ -59,7 +59,7 @@ export default function GraduatedForm({ plan, profile, application, now = Date.n
     school: profile?.student?.school || '', major: profile?.student?.major || '', education: profile?.student?.education || '',
   })
   const [graduated, setGraduated] = useState(Boolean(localDraft?.graduated ?? draft?.education_info?.graduated))
-  const [phone, setPhone] = useState(localDraft?.phone || draft?.contact_phone || enrollmentContactDraft().phone || profile?.profile.phone || '')
+  const [phone, setPhone] = useState(enrollmentPhone(localDraft?.phone, draft?.contact_phone, enrollmentContactDraft().phone, profile?.profile.phone_raw))
   const [email, setEmail] = useState(localDraft?.email || draft?.email || enrollmentContactDraft().email || profile?.profile.email || '')
   const [address, setAddress] = useState(localDraft?.address || draft?.mailing_address || enrollmentContactDraft().address || profile?.profile.address || '')
   const [materials, setMaterials] = useState<Record<string, RensheUploadedMaterial>>(localDraft?.materials || draft?.materials || {})
@@ -345,7 +345,8 @@ export default function GraduatedForm({ plan, profile, application, now = Date.n
         </View>
       ))}
     </View>
-    <ScrollView scrollY className={`${styles.body} ${styles.bodyWithFooter}`} scrollIntoView={scrollTarget} scrollWithAnimation>
+    <ScrollView scrollY className={styles.scrollView} scrollIntoView={scrollTarget} scrollWithAnimation>
+      <View className={`${styles.scrollContent} ${styles.bodyWithFooter}`}>
       <ConfirmationSummary vendor='renshe' batchId={plan.id} batchProjectId={batchProjectId} notice={confirmation.notice} correcting={correcting} contact={{ phone, email, address }} disabled={Boolean(busy)} onNoticeConfirmed={confirmation.acceptNotice} />
       <RegistrationSummary title={plan.name} subtitle={`${plan.occupation_name} · ${plan.skill_level}`} badge={plan.application_type} priceCents={plan.price_cents}
         items={[{ label: '报名时间', value: formatCertificationApplyRange(plan), wide: true }, { label: '考试时间', value: formatDateTime(plan.exam_date, '待公布') }, { label: '考试地点', value: plan.exam_location || '以批次安排为准' }]}>
@@ -373,7 +374,7 @@ export default function GraduatedForm({ plan, profile, application, now = Date.n
           <Text className={styles.sectionTitle}>证件信息</Text>
           <View className={styles.row}><Text className={styles.label}>姓名</Text><Text className={styles.value}>{realname?.real_name || '未实名'}</Text></View>
           <View className={styles.row}><Text className={styles.label}>证件类型</Text><Text className={styles.value}>居民身份证</Text></View>
-          <View className={styles.row}><Text className={styles.label}>证件号码</Text><Text className={styles.value}>{realname?.id_card || '-'}</Text></View>
+        <View className={styles.row}><Text className={styles.label}>证件号码</Text><Text className={styles.value}>{realname?.id_card_raw || realname?.id_card || '-'}</Text></View>
           <View className={styles.row}><Text className={styles.label}>证件照片</Text><Text className={styles.value}>{realname?.id_card_front_oss && realname?.id_card_back_oss ? '已复用实名认证资料' : '待补齐'}</Text></View>
           <Text className={styles.sectionDesc}>姓名、身份证及证件正反面来自本人已验证资料，不重复上传。身份有误请走实名更正流程。</Text>
           {levelFive && <Text className={styles.sectionDesc}>实名出生日期：{realname?.birth_date || '未提供'}；年龄核算日期：{levelFiveAgeBasis(application?.versions) || '待核实'}{application?.versions.length ? '（首次正式提交，北京时间）' : '（北京时间；正式提交时重新核验）'}。须年满16周岁。</Text>}
@@ -508,6 +509,7 @@ export default function GraduatedForm({ plan, profile, application, now = Date.n
         {error && <Text className={styles.submissionError}>{error}</Text>}
       </View>
       </>}
+      </View>
     </ScrollView>
     {step < FORM_STEPS.length - 1 ? <View className={styles.stepBar}>
       {step > 0 && <Button variant='secondary' className={styles.stepBackButton} disabled={Boolean(busy)} onClick={goBack}>上一步</Button>}

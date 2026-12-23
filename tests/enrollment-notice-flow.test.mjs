@@ -24,7 +24,7 @@ function driver({ vendor = 'nisp', catalog, getNotice, options = {} }) {
     '@/components/CertificationEnrollment/NoticeDetail': { NoticeDetail: 'NoticeDetail' },
     '@/components/CertAttachmentList': { CertAttachmentList: 'CertAttachmentList' },
     '@/services/certificationJourney': { certificationJourneyService: { catalog: async () => catalog, notice: getNotice, planAttachments: async () => [] } },
-    '@/utils/enrollment': { VENDOR_KEYS: { nisp: 'nisp', h3c: 'h3c', renshe: 'renshe' }, currentNotice: () => null, enrollmentBatchLabel: batch => batch.name, enrollmentDeadline: value => value,
+    '@/utils/enrollment': { VENDOR_KEYS: { nisp: 'nisp', h3c: 'h3c', renshe: 'renshe' }, currentNotice: () => null, enrollmentBatchLabel: batch => `${batch.name}｜考试${batch.exam_date || ''}｜截止${batch.apply_end || ''}`, enrollmentDeadline: value => value,
       enrollmentCountdown: () => '', enrollmentFormUrl: (vendor, batch, type) => `${vendor}:${batch.id}:${type}`, rememberNotice: value => remembered.push(value) },
     '@/utils/certificationBatch': { certificationBatchState: batch => ({ canApply: batch.can_apply }) },
     '@/utils/loginCoordinator': { navigateWithLogin: async target => calls.push(target), requireLogin: async () => true },
@@ -170,4 +170,98 @@ test('Renshe notice lets the candidate choose a concrete admission condition and
   await runtime.settle()
   assert.equal(seen.at(-1)[2], 802)
   assert.equal(runtime.continueDisabled, true)
+})
+
+test('Renshe batch selection is displayed before a concrete admission condition is chosen', async t => {
+  const planId = 88
+  const conditions = [
+    { id: 'p1', path_id: null, short_label: '累计工作满10年', condition: '累计从事本职业或相关职业工作满10年。', application_type: '工龄型', batch_project_id: 801 },
+    { id: 'p2', path_id: null, short_label: '四级证书后工作满4年', condition: '取得四级证书后累计工作满4年。', application_type: '复合型', batch_project_id: 802 },
+  ]
+  const first = {
+    ...batch(planId, 'RS-PROJ'), plan_id: planId, batch_project_id: 801,
+    skill_level: '高级工', application_type: '工龄型', conditions,
+    prices: [{ value: 'default', label: '信息安全管理员', price_cents: 18000 }],
+  }
+  const second = { ...first, batch_project_id: 802, application_type: '复合型' }
+  const seen = []
+  const runtime = driver({
+    vendor: 'renshe',
+    catalog: {
+      subjects: [{ id: 'RS-PROJ', name: '信息安全管理员' }],
+      batches: [first, second],
+    },
+    getNotice: async (vendor, id, _type, batchProjectId) => {
+      seen.push([vendor, id, batchProjectId])
+      const selected = batchProjectId === second.batch_project_id ? second : first
+      return {
+        vendor, subject: { id: 'RS-PROJ', name: '信息安全管理员' }, batch: selected,
+        price: selected.prices[0], notice: { title: '须知', blocks: [] },
+        supplement: { title: '补充', blocks: [] }, notice_hash: `renshe-${selected.batch_project_id}`,
+      }
+    },
+  })
+  t.after(runtime.dispose)
+  await runtime.settle()
+
+  const pickerText = label => {
+    const node = runtime.nodes().find(item => item.props?.['aria-label'] === label)
+    assert.ok(node, `missing picker ${label}`)
+    return [].concat(node.props.children).join('')
+  }
+  // 唯一批次会自动选中：批次显示与等级入口不能依赖具体申报条件先被选中。
+  assert.match(pickerText('选择报名批次'), /批次88/)
+  assert.doesNotMatch(pickerText('选择报名批次'), /考试|截止/)
+  assert.match(pickerText('选择报考等级'), /高级工/)
+  assert.equal(runtime.continueDisabled, true)
+  assert.deepEqual(seen, [])
+
+  const conditionNodes = runtime.nodes().filter(node => typeof node.props?.['aria-label'] === 'string' && node.props['aria-label'].startsWith('选择申报条件'))
+  assert.equal(conditionNodes.length, 2)
+  conditionNodes[1].props.onClick()
+  await runtime.settle()
+  assert.deepEqual(seen, [['renshe', planId, 802]])
+})
+
+test('Renshe multi-level batch keeps the level picker reachable before a condition is resolved', async t => {
+  const planId = 89
+  const middleConditions = [
+    { id: 'm1', path_id: null, short_label: '累计工作满5年', condition: '累计工作满5年。', application_type: '工龄型', batch_project_id: 901 },
+    { id: 'm2', path_id: null, short_label: '五级证书后工作满3年', condition: '取得五级证书后累计工作满3年。', application_type: '复合型', batch_project_id: 901 },
+  ]
+  const seniorConditions = [
+    { id: 'h1', path_id: null, short_label: '累计工作满10年', condition: '累计工作满10年。', application_type: '工龄型', batch_project_id: 902 },
+  ]
+  const base = { ...batch(planId, 'RS-PROJ'), plan_id: planId, prices: [{ value: 'default', label: '信息安全管理员', price_cents: 18000 }] }
+  const middle = { ...base, batch_project_id: 901, skill_level: '中级工', application_type: '工龄型', conditions: middleConditions }
+  const senior = { ...base, batch_project_id: 902, skill_level: '高级工', application_type: '工龄型', conditions: seniorConditions }
+  const seen = []
+  const runtime = driver({
+    vendor: 'renshe',
+    catalog: {
+      subjects: [{ id: 'RS-PROJ', name: '信息安全管理员' }],
+      batches: [middle, senior],
+    },
+    getNotice: async (vendor, id, _type, batchProjectId) => {
+      seen.push([vendor, id, batchProjectId])
+      const selected = batchProjectId === 901 ? middle : senior
+      return {
+        vendor, subject: { id: 'RS-PROJ', name: '信息安全管理员' }, batch: selected,
+        price: selected.prices[0], notice: { title: '须知', blocks: [] },
+        supplement: { title: '补充', blocks: [] }, notice_hash: `renshe-${batchProjectId}`,
+      }
+    },
+  })
+  t.after(runtime.dispose)
+  await runtime.settle()
+  assert.deepEqual(seen, [])
+
+  // 选择器顺序：0 报考科目、1 报名批次、2 报考等级
+  await runtime.pick(2, 0)
+  const conditionNodes = runtime.nodes().filter(node => typeof node.props?.['aria-label'] === 'string' && node.props['aria-label'].startsWith('选择申报条件'))
+  assert.equal(conditionNodes.length, 2)
+  assert.deepEqual(seen, [])
+  conditionNodes[1].props.onClick()
+  await runtime.settle()
+  assert.deepEqual(seen, [['renshe', planId, 901]])
 })

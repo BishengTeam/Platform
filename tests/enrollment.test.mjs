@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import Taro from '@tarojs/taro'
 import { currentNotice, rememberNotice, enrollmentDeadline, enrollmentFormUrl, enrollmentDetailUrl, rememberEnrollmentContact, enrollmentContactDraft } from '../src/utils/enrollment.ts'
+import { enrollmentPhone } from '../src/utils/enrollment.ts'
 import { safeLoginTarget, isPublicPage } from '../src/utils/loginTargets.ts'
 import { certificationBatchState } from '../src/utils/certificationBatch.ts'
 import { clearAuthTokens } from '../src/utils/authState.ts'
@@ -26,6 +27,17 @@ test('a renshe multi-project handoff carries the selected project to the form', 
   assert.equal(target, '/pages/renshe/form?plan_id=7&batch_project_id=12')
   assert.equal(safeLoginTarget(target), target)
   assert.equal(safeLoginTarget('/pages/renshe/form?plan_id=7&batch_project_id=abc'), null)
+})
+test('a renshe admission path handoff survives login and navigation validation', () => {
+  const projectBatch = { ...batch, batch_project_id: 12 }
+  for (const path of ['work_10', 'skill_4_work_4', 'title_work_1', 'skill_4_degree', 'technical_senior', 'evaluated_college']) {
+    const target = enrollmentFormUrl('renshe', projectBatch, 'default', path)
+    assert.equal(target, `/pages/renshe/form?plan_id=7&batch_project_id=12&admission_path=${path}`)
+    assert.equal(safeLoginTarget(target), target)
+  }
+  assert.equal(safeLoginTarget('/pages/renshe/form?plan_id=7&batch_project_id=12&admission_path=Work10'), null)
+  assert.equal(safeLoginTarget(`/pages/renshe/form?plan_id=7&batch_project_id=12&admission_path=${encodeURIComponent('bad path')}`), null)
+  assert.equal(safeLoginTarget('/pages/h3c/form?batch_id=7&admission_path=work_10'), null)
 })
 test('confirmation is scoped to the selected renshe project', () => {
   rememberNotice({ vendor: 'renshe', batch: { ...batch, plan_id: 7, batch_project_id: 12 }, price: { value: 'default' }, notice_hash: 'project-confirmed' })
@@ -57,4 +69,29 @@ test('detail targets preserve certification identity and contact drafts never cr
   assert.equal(enrollmentContactDraft().phone, '13800138000')
   clearAuthTokens()
   assert.deepEqual(enrollmentContactDraft(), {})
+})
+
+test('registration prefill only accepts plaintext mobile numbers and ignores masked values', () => {
+  assert.equal(enrollmentPhone('177****3418', '13800138000'), '13800138000')
+  assert.equal(enrollmentPhone('177****3418', null, undefined, '', '177****3418'), '')
+  assert.equal(enrollmentPhone(' 13800138000 '), '13800138000')
+})
+
+test('profile aggregation exposes phone_raw and registration forms never prefill masked phone', async () => {
+  const { readFileSync } = await import('node:fs')
+  const service = readFileSync('src/services/userService.ts', 'utf8')
+  assert.match(service, /phone_raw: d\.phone_raw \|\| null/)
+  const forms = [
+    'src/pages/renshe/graduated-form.tsx',
+    'src/pages/renshe/form.tsx',
+    'src/pages/nisp/form.tsx',
+    'src/pages/sangfor/form.tsx',
+    'src/pages/h3c/form.tsx',
+    'src/pages/registration/form.tsx',
+  ]
+  for (const file of forms) {
+    const source = readFileSync(file, 'utf8')
+    assert.doesNotMatch(source, /profile\.profile\.phone\b/, `${file} 不应回填脱敏手机号`)
+    assert.match(source, /enrollmentPhone/, `${file} 应过滤脱敏/非法手机号`)
+  }
 })

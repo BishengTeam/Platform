@@ -10,6 +10,7 @@ import { getNispLevelFromCertCode } from '@/services/nispService'
 import { ROUTES } from '@/constants/routes'
 import type { CertificationDetail } from '@/types'
 import { ensureAgreementSigned } from '@/utils/agreementGate'
+import { enrollmentPhone } from '@/utils/enrollment'
 import { validateName, validatePhone, validateIdCard, validateEmail, validateRequired } from '@/utils/validator'
 import type { ValidationResult } from '@/utils/validator'
 import { normalizeGenderZh } from '@/utils/gender'
@@ -126,7 +127,7 @@ export default function RegistrationFormPage() {
   // ---- 用户资料预填 ----
   useEffect(() => {
     getUserProfile().then(profile => {
-      if (profile.profile.phone && !phone) setPhone(profile.profile.phone)
+      if (profile.profile.phone_raw && !phone) setPhone(enrollmentPhone(profile.profile.phone_raw))
       if (profile.realname?.real_name && !realName) setRealName(profile.realname.real_name)
       if (profile.realname?.id_card_raw && !idCard) setIdCard(profile.realname.id_card_raw)
       if (profile.realname?.user_type === 'enterprise') setIdentityType('enterprise')

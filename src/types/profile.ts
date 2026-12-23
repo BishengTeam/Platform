@@ -76,6 +76,8 @@ export interface UserProfileL1 {
   nickname: string | null
   email: string | null
   phone: string | null
+  /** 明文手机号（仅已实名本人返回；脱敏 phone 不可用于表单回填/提交） */
+  phone_raw: string | null
   province: string | null
   city: string | null
   address: string | null
@@ -100,7 +102,7 @@ export interface UserRealnameL2 {
   identity_status: string | null
   reject_reason: string | null
   verified_at: string | null
-  /** 明文身份证号 — 用户端始终 null，仅管理端返回 */
+  /** 明文身份证号 — 已实名本人或管理端返回 */
   id_card_raw: string | null
   /** 中文姓 */
   last_name_zh: string | null

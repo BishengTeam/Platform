@@ -39,6 +39,14 @@ export function currentNotice(vendor: CertificationVendor, batchId: number, type
     : null
 }
 export function clearNotice(vendor: CertificationVendor) { confirmations.delete(vendor) }
+/** 报名表单只使用完整明文手机号：资料接口的脱敏 phone（如 177****3418）与含 * 的旧草稿一律忽略。 */
+export function enrollmentPhone(...candidates: Array<string | null | undefined>): string {
+  for (const candidate of candidates) {
+    const phone = String(candidate ?? '').trim()
+    if (/^1[3-9]\d{9}$/.test(phone)) return phone
+  }
+  return ''
+}
 export interface EnrollmentContactDraft { phone?: string; email?: string; address?: string }
 let contactDraft: EnrollmentContactDraft = {}
 let contactOwner: string | number = ''
