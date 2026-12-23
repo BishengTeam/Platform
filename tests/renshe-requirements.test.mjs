@@ -27,3 +27,15 @@ test('R9: realname user type offers the three confirmed labels', () => {
   assert.match(source, /\['enterprise', '企业职工'\]/)
   assert.match(source, /\['social', '社会人员'\]/)
 })
+
+test('R-photo: enrollment photos are all uploaded per application and never reuse realname photos', () => {
+  const source = read('src/pages/renshe/graduated-form.tsx')
+  assert.doesNotMatch(source, /已复用实名认证资料/)
+  assert.doesNotMatch(source, /实名证件照/)
+  assert.match(source, /const PHOTO_MATERIAL_KINDS = \['id_card_front', 'id_card_back', 'portrait', 'registration_portrait'\]/)
+  assert.match(source, /const materialRequirements = requirements\b/)
+  assert.match(source, /const photoRequirements = materialRequirements\.filter/)
+  assert.match(source, /const uploadRequirements = materialRequirements\.filter\(item => !PHOTO_MATERIAL_KINDS\.includes\(item\.kind\)\)/)
+  assert.match(source, /photoRequirements\.map\(item =>/)
+})
+

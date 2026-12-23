@@ -33,6 +33,7 @@ import { levelFiveAgeBasis, validateLevelFiveAge } from '@/utils/rensheLevelFive
 interface Props { plan: RenshePlan; profile: UserProfileAggregated | null; application: RensheApplicationDetail | null; now?: number; batchChecking?: boolean; batchCheckError?: string; onRefreshBatch?: () => void; batchProjectId?: number; initialAdmissionPath?: string; onSwitchProject?: (projectId: number, admissionPath: string) => void }
 
 const FORM_STEPS = ['证件信息', '基本信息', '个人经历', '证件照', '申报信息', '佐证材料'] as const
+const PHOTO_MATERIAL_KINDS = ['id_card_front', 'id_card_back', 'portrait', 'registration_portrait']
 
 export default function GraduatedForm({ plan, profile, application, now = Date.now(), batchChecking = false, batchCheckError = '', onRefreshBatch, batchProjectId, initialAdmissionPath = '', onSwitchProject }: Props) {
   const confirmation = useEnrollmentConfirmation('renshe', plan.id, undefined, batchProjectId)
@@ -131,9 +132,10 @@ export default function GraduatedForm({ plan, profile, application, now = Date.n
     } else assertCertificationBatchOpen(rensheBatchWindow(plan))
   }
   const requirements = (plan.renshe_config?.materials || []).filter(item => !levelThree || (branch ? branch.material_kinds.includes(item.kind) : ['id_card_front', 'id_card_back', 'registration_portrait', 'commitment_letter'].includes(item.kind))).map(item => levelThree ? { ...item, required: true } : item)
-  const materialRequirements = requirements.filter(item => !['id_card_front', 'id_card_back', 'portrait'].includes(item.kind))
-  const portraitRequirement = materialRequirements.find(item => item.kind === 'registration_portrait')
-  const uploadRequirements = materialRequirements.filter(item => item.kind !== 'registration_portrait')
+  // 照片类材料也全部由本人在本批次重新上传，不复用实名认证照片。
+  const materialRequirements = requirements
+  const photoRequirements = materialRequirements.filter(item => PHOTO_MATERIAL_KINDS.includes(item.kind))
+  const uploadRequirements = materialRequirements.filter(item => !PHOTO_MATERIAL_KINDS.includes(item.kind))
   const uploadedCount = materialRequirements.filter(item => materials[item.kind]).length
   const setField = (field: keyof RensheEducationInfo, value: string) => setEducation(previous => ({ ...previous, [field]: value }))
   // 提交前的阻断必须可见：错误写到页面最底部时，固定底栏可以在任意滚动位置被点到，
@@ -309,8 +311,8 @@ export default function GraduatedForm({ plan, profile, application, now = Date.n
       return ''
     }
     if (target === 3) {
-      if (!realname?.avatar_oss) return '实名认证照片缺失，请通过实名更正流程补齐'
-      if (portraitRequirement?.required && !materials[portraitRequirement.kind]) return `请上传${portraitRequirement.name}`
+      const missingPhoto = photoRequirements.find(item => item.required && !materials[item.kind])
+      if (missingPhoto) return `请上传${missingPhoto.name}`
       return ''
     }
     if (target === 4) {
@@ -375,8 +377,7 @@ export default function GraduatedForm({ plan, profile, application, now = Date.n
           <View className={styles.row}><Text className={styles.label}>姓名</Text><Text className={styles.value}>{realname?.real_name || '未实名'}</Text></View>
           <View className={styles.row}><Text className={styles.label}>证件类型</Text><Text className={styles.value}>居民身份证</Text></View>
         <View className={styles.row}><Text className={styles.label}>证件号码</Text><Text className={styles.value}>{realname?.id_card_raw || realname?.id_card || '-'}</Text></View>
-          <View className={styles.row}><Text className={styles.label}>证件照片</Text><Text className={styles.value}>{realname?.id_card_front_oss && realname?.id_card_back_oss ? '已复用实名认证资料' : '待补齐'}</Text></View>
-          <Text className={styles.sectionDesc}>姓名、身份证及证件正反面来自本人已验证资料，不重复上传。身份有误请走实名更正流程。</Text>
+          <Text className={styles.sectionDesc}>姓名、证件号码来自本人已实名资料；身份证正反面照片及证件照需在「证件照」步骤重新上传，不复用实名认证照片。</Text>
           {levelFive && <Text className={styles.sectionDesc}>实名出生日期：{realname?.birth_date || '未提供'}；年龄核算日期：{levelFiveAgeBasis(application?.versions) || '待核实'}{application?.versions.length ? '（首次正式提交，北京时间）' : '（北京时间；正式提交时重新核验）'}。须年满16周岁。</Text>}
           {fiveAgeError && identityReady && <View className={styles.warning}>{fiveAgeError}</View>}
           {!identityReady && <Button onClick={() => Taro.navigateTo({ url: '/pages/mine/edit-profile' })}>去完成本人实名</Button>}
@@ -450,16 +451,18 @@ export default function GraduatedForm({ plan, profile, application, now = Date.n
       {step === 3 && <>
         <View className={styles.card}>
           <Text className={styles.sectionTitle}>证件照</Text>
-          <Text className={styles.sectionDesc}>实名认证已有的证件照片、免冠照可复用；本批次要求上传的电子证件照请按规格上传。</Text>
-          <Text className={styles.readonlyValue}>实名证件照：{realname?.id_card_front_oss && realname?.id_card_back_oss ? '已复用' : '待补齐'}　实名免冠照：{realname?.avatar_oss ? '已复用' : '待补齐'}</Text>
-          {portraitRequirement && <View className={styles.materialList}>
-            <MaterialItem id={`renshe-material-${portraitRequirement.kind}`} title={portraitRequirement.name} required={portraitRequirement.required}
-              requirement={`${rensheMaterialExtensions(portraitRequirement.kind, portraitRequirement.extensions).join(' / ')}，按系统现有上传规格`}
-              file={materials[portraitRequirement.kind] ? { name: materials[portraitRequirement.kind].original_filename, size: materials[portraitRequirement.kind].size_bytes } : undefined}
-              uploading={busy === portraitRequirement.kind} disabled={locked || Boolean(busy) || !identityReady || !options}
-              error={materialErrors[portraitRequirement.kind]}
-              onUpload={() => void upload(portraitRequirement.kind, rensheMaterialExtensions(portraitRequirement.kind, portraitRequirement.extensions))} />
-          </View>}
+          <Text className={styles.sectionDesc}>身份证正反面照片、证件照均需在本批次重新上传，不复用实名认证照片；请按规格上传。</Text>
+          <View className={styles.materialList}>
+            {photoRequirements.map(item => {
+              const extensions = rensheMaterialExtensions(item.kind, item.extensions)
+              return <MaterialItem key={item.kind} id={`renshe-material-${item.kind}`} title={item.name} required={item.required}
+                requirement={`${extensions.join(' / ')}，${item.kind === 'registration_portrait' ? '一寸白底近期照，≤500 KB' : '按系统现有上传规格'}`}
+                file={materials[item.kind] ? { name: materials[item.kind].original_filename, size: materials[item.kind].size_bytes } : undefined}
+                uploading={busy === item.kind} disabled={locked || Boolean(busy) || !identityReady || !options}
+                error={materialErrors[item.kind]}
+                onUpload={() => void upload(item.kind, extensions)} />
+            })}
+          </View>
         </View>
       </>}
       {step === 4 && <>
