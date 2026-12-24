@@ -1,12 +1,15 @@
+# 依赖与构建产物
+node_modules/
 dist/
-docs/页面设计/
-deploy_versions/
+.swc/
 .temp/
 .rn_temp/
-node_modules/
-pnpm-lock.yaml
-pnpm-workspace.yaml
-.DS_Store
-.swc
 .temp-build.log
+
+# 缓存
+.npm-cache/
+pnpm-lock.yaml
+
+# 本地环境
+.DS_Store
 *.local

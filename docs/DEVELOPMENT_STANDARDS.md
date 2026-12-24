@@ -1,3 +1,5 @@
+# 前端开发规范
+
 ## 1. 核心原则
 
 ### 1.1 单一职责
@@ -128,9 +130,8 @@ export function ExampleCard({ title, onClose }: Props) {
 
 项目已启用以下严格检查，不允许关闭：
 
-- `strictNullChecks: true`
-- `noUnusedLocals: true`
-- `noUnusedParameters: true`
+- `strict: true`（含严格空值检查）
+- 相应检查生效时遵循 `noUnusedLocals`、`noUnusedParameters` 要求
 
 ---
 
@@ -160,9 +161,10 @@ export function ExampleCard({ title, onClose }: Props) {
 
 ## 7. Git 提交规范
 
-### 7.1  规则
+### 7.1 规则
 
-- 不提交 `console.log`、注释掉的代码、未使用的变量
+- 提交信息遵循 Conventional Commits，提交时由 commitlint 校验（`commitlint.config.mjs`、`.husky/commit-msg`）；
+- 不提交 `console.log`、注释掉的代码、未使用的变量。
 
 ---
 
