@@ -39,7 +39,7 @@ export default function EnrollmentNoticePage() {
   const [error, setError] = useState(''), [loading, setLoading] = useState(false), [busy, setBusy] = useState(false)
   // 原生 <picker> 的弹层由客户端绘制：PC 微信会把它画在窗口正中、不跟随触发元素，
   // 双栏视图下还会压到另一栏，因此这里改用自绘弹层。
-  const [sheet, setSheet] = useState<'' | 'subject' | 'batch' | 'level' | 'type'>('')
+  const [sheet, setSheet] = useState<'' | 'subject' | 'batch' | 'level'>('')
   const generation = useRef(0), noticeGeneration = useRef(0), operation = useRef(false)
   const initialBatch = useRef(0), initialProject = useRef(0)
   useLoad(options => {
@@ -92,6 +92,9 @@ export default function EnrollmentNoticePage() {
   const [countdownNow, setCountdownNow] = useState(Date.now)
   useEffect(() => { const timer = setInterval(() => setCountdownNow(Date.now()), 60000); return () => clearInterval(timer) }, [])
   const isRenshe = vendor === 'renshe'
+  const isH3c = vendor === 'h3c'
+  // H3C 的报名类型改在报名表单里选择；须知页统一按全额类型加载，不再前置重复选择。
+  const registrationType = isH3c ? 'full' : type
   const batches = (catalog?.batches || []).filter(batch => batch.subject_id === subjectId && certificationBatchState(batch, now).canApply)
   const batchPlans = Array.from(new Map(batches.map(item => [item.id, item])).values())
   // 用户已选中的批次（按 plan/批次 id）。人社同一批次会展开成多条报考项目，
@@ -133,12 +136,12 @@ export default function EnrollmentNoticePage() {
   const fetchNotice = useCallback(async () => {
     const seq = ++noticeGeneration.current
     setNotice(null); setAgreedHash('')
-    if (!vendor || !batch || !type) return
+    if (!vendor || !batch || !registrationType) return
     setError(''); setLoading(true)
-    try { const value = await certificationJourneyService.notice(vendor, batch.id, type, batch.batch_project_id); if (seq === noticeGeneration.current) setNotice(value) }
+    try { const value = await certificationJourneyService.notice(vendor, batch.id, registrationType, batch.batch_project_id); if (seq === noticeGeneration.current) setNotice(value) }
     catch (reason) { if (seq === noticeGeneration.current) setError(reason instanceof Error ? reason.message : '须知加载失败') }
     finally { if (seq === noticeGeneration.current) setLoading(false) }
-  }, [vendor, batchId, type, batch?.batch_project_id, JSON.stringify(batch)])
+  }, [vendor, batchId, registrationType, batch?.batch_project_id, JSON.stringify(batch)])
   useEffect(() => { void fetchNotice(); return () => { noticeGeneration.current++ } }, [fetchNotice])
   const selectLevel = (value: string) => {
     setLevel(value); setConditionId(''); resetDownstream(setType, setNotice, setAgreedHash)
@@ -148,18 +151,18 @@ export default function EnrollmentNoticePage() {
     setConditionId(id); resetDownstream(setType, setNotice, setAgreedHash)
   }
   const proceed = async () => {
-    if (!vendor || !notice || !batch || !type || agreedHash !== notice.notice_hash || operation.current) return
+    if (!vendor || !notice || !batch || !registrationType || agreedHash !== notice.notice_hash || operation.current) return
     operation.current = true; setBusy(true); setError('')
     try {
-      const latest = await certificationJourneyService.notice(vendor, batch.id, type, batch.batch_project_id)
+      const latest = await certificationJourneyService.notice(vendor, batch.id, registrationType, batch.batch_project_id)
       if (latest.notice_hash !== notice.notice_hash) { setNotice(latest); setAgreedHash(''); setError('须知、费用或批次要求已更新，请重新阅读并确认'); return }
       rememberNotice(latest)
       const admissionPath = isRenshe ? selectedCondition?.path_id || undefined : undefined
-      const target = admissionPath ? enrollmentFormUrl(vendor, batch, type, admissionPath) : enrollmentFormUrl(vendor, batch, type)
+      const target = admissionPath ? enrollmentFormUrl(vendor, batch, registrationType, admissionPath) : enrollmentFormUrl(vendor, batch, registrationType)
       const pages = Taro.getCurrentPages(), previous = pages[pages.length - 2] as { route?: string; options?: Record<string, string> } | undefined
       const same = previous?.route === `pages/${vendor}/form` && Number(previous.options?.[vendor === 'renshe' ? 'plan_id' : 'batch_id']) === batch.id
         && (vendor !== 'renshe' || Number(previous.options?.batch_project_id || 0) === (batch.batch_project_id || 0))
-        && (vendor !== 'h3c' || (previous.options?.registration_type || 'full') === type)
+        && (vendor !== 'h3c' || (previous.options?.registration_type || 'full') === registrationType)
       if (editing && same) await safeNavigateBack({ fallbackUrl: target })
       else if (editing && previous?.route === `pages/${vendor}/form`) {
         if (await requireLogin(target) && await safeNavigateBack({ fallbackUrl: target }) === 'back') await Taro.redirectTo({ url: target })
@@ -199,8 +202,6 @@ export default function EnrollmentNoticePage() {
           </View>
           {selectedCondition && <Text className={styles.hint}>申报类型由所选申报条件自动判定：{selectedCondition.application_type || '待核实'}。切换条件后需重新核对报名须知。</Text>}
         </View>}
-        {vendor === 'h3c' && batch && <View className={styles.field}><Text className={styles.label}>报名方式</Text>
-          <View className={styles.picker} aria-role='button' aria-label='选择报名方式' onClick={() => { if (!busy) setSheet('type') }}>{batch.prices.find(item => item.value === type)?.label || '请选择考券／学生／全额报名方式'} ▾</View></View>}
         {batch?.skill_level && <Text className={styles.hint}>{batch.skill_level} · {selectedCondition?.application_type || batch.application_type}</Text>}
       </View>
       {loading && <Text className={styles.hint}>正在加载…</Text>}
@@ -222,8 +223,5 @@ export default function EnrollmentNoticePage() {
       options={levelValues.map(item => ({ value: item, label: item || '等级待核实' }))}
       emptyText='该批次暂无可报考等级'
       onSelect={selectLevel} />
-    <SelectSheet visible={sheet === 'type'} title='报名方式' value={type} onClose={() => setSheet('')}
-      options={batch ? batch.prices.map(item => ({ value: item.value, label: item.label })) : []}
-      onSelect={value => { setType(value); setNotice(null); setAgreedHash('') }} />
   </View>
 }

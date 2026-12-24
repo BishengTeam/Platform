@@ -52,6 +52,10 @@ export interface RensheReportingInfo {
   candidate_source?: '院校学生' | '企业职工' | '社会人员' | ''
   social_security_type?: '城乡居民' | '企业职工' | '机关事业单位' | ''
   appraisal_type?: '初次鉴定' | '晋级' | '免考' | ''
+  acquired_occupation_name?: string | null
+  acquired_occupation_level?: '学徒工' | '五级' | '四级' | '三级' | '二级' | '一级' | '特级技师' | '首席技师' | null
+  acquired_title_major?: string | null
+  acquired_title_level?: '初级职称' | '中级职称' | '高级职称' | null
 }
 export interface RensheReportingOptions {
   rule_profile?: { admission_paths?: RensheAdmissionPath[]; occupation_name?: string; related_majors?: string; related_occupations?: string; source_conditions?: string[]; project_limits?: string[]; sources?: string[] }
@@ -66,6 +70,8 @@ export interface RensheReportingOptions {
   candidate_source: string
   social_security_types?: string[]
   appraisal_types?: string[]
+  acquired_occupation_levels?: string[]
+  acquired_title_levels?: string[]
   application_condition: string
   employment_reporting: { confirmed: boolean; work_date_required?: boolean; date_rule: string; years_rule: string; allow_zero_years: boolean }
   commitment_template: { filename: string } | null

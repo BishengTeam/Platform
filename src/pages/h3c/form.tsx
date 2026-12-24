@@ -22,7 +22,7 @@ import type { DocumentSceneSlot } from '@/services/documentService'
 import { ROUTES } from '@/constants/routes'
 import { STRINGS } from '@/constants/strings'
 import { ensureAgreementSigned } from '@/utils/agreementGate'
-import type { H3cExamBatch, H3cProfileDefaults, H3cRegistrationType } from '@/types/h3c'
+import type { H3cExamBatch, H3cProfileDefaults, H3cRegistrationExamSchedule, H3cRegistrationType } from '@/types/h3c'
 import styles from './h3c.module.scss'
 import { H3C_EDUCATIONS, H3C_STUDENT_METHODS, studentProofLabel, studentQualificationError, type H3cStudentVerificationMethod } from '@/utils/h3cStudent'
 import { H3C_REGISTRATION_TYPE_LABELS, isValidH3cPhone } from '@/utils/h3cRegistration'
@@ -82,6 +82,13 @@ export default function H3CFormPage() {
   const [studentKey, setStudentKey] = useState('')
   const [studentMethod, setStudentMethod] = useState<H3cStudentVerificationMethod | ''>('')
   const [educationHint, setEducationHint] = useState('')
+  const [examOptions, setExamOptions] = useState<H3cRegistrationExamSchedule[]>([])
+  const [examOptionsLoading, setExamOptionsLoading] = useState(false)
+  const [examOptionsError, setExamOptionsError] = useState('')
+  const [examRetry, setExamRetry] = useState(0)
+  const [examScheduleId, setExamScheduleId] = useState(0)
+  const [examDate, setExamDate] = useState('')
+  const [examSlotId, setExamSlotId] = useState(0)
   const [uploading, setUploading] = useState(false)
   const uploadLock = useRef(false)
   const [submitting, setSubmitting] = useState(false)
@@ -179,6 +186,36 @@ export default function H3CFormPage() {
     finally { if (request === batchRequest.current) setBatchChecking(false) }
   }, [batchId])
   useEffect(() => { void loadBatch(); return () => { batchRequest.current++ } }, [loadBatch])
+  useEffect(() => {
+    let active = true
+    const needsProduct = Boolean(batch?.products && batch.products.length > 1)
+    if (!batchId || !batch || (needsProduct && !batchProductId)) {
+      setExamOptions([])
+      setExamOptionsLoading(false)
+      setExamOptionsError('')
+      setExamScheduleId(0)
+      setExamDate('')
+      setExamSlotId(0)
+      return
+    }
+    setExamOptionsLoading(true)
+    setExamOptionsError('')
+    h3cService.getRegistrationExamOptions(batchId, needsProduct ? batchProductId : undefined)
+      .then((data) => {
+        if (!active) return
+        setExamOptions(data.schedules)
+        setExamScheduleId(previous => data.schedules.some(item => item.id === previous) ? previous : 0)
+        setExamDate('')
+        setExamSlotId(0)
+      })
+      .catch((reason) => {
+        if (!active) return
+        setExamOptions([])
+        setExamOptionsError(reason instanceof Error ? reason.message : '考试时间加载失败')
+      })
+      .finally(() => { if (active) setExamOptionsLoading(false) })
+    return () => { active = false }
+  }, [batchId, batch?.id, batch?.products?.length, batchProductId, examRetry])
   const now = useCertificationBatchClock(batch ? [batch] : [], loadBatch, batchId > 0)
   const availability = certificationBatchState(batch, now)
 
@@ -189,6 +226,9 @@ export default function H3CFormPage() {
   }, [])
 
   const update = (key: string, value: string) => setForm((old) => ({ ...old, [key]: value }))
+  const selectedExamSchedule = examOptions.find(item => item.id === examScheduleId) || null
+  const selectedExamDate = selectedExamSchedule?.dates.find(item => item.date === examDate) || null
+  const selectedExamSlot = selectedExamDate?.slots.find(item => item.slot_id === examSlotId) || null
 
   const goRealname = () => { if (!uploading && !submitting) Taro.navigateTo({ url: `/${ROUTES.MINE_EDIT_PROFILE}` }) }
 
@@ -259,6 +299,18 @@ export default function H3CFormPage() {
       const error = studentQualificationError(studentMethod, form.verify_code, studentKey)
       if (error) { Taro.showToast({ title: error, icon: 'none' }); return }
     }
+    if (examOptionsLoading) {
+      Taro.showToast({ title: '正在加载考试时间，请稍候', icon: 'none' })
+      return
+    }
+    if (examOptionsError) {
+      Taro.showToast({ title: '考试时间加载失败，请重试', icon: 'none' })
+      return
+    }
+    if (examOptions.length > 0 && (!examScheduleId || !examDate || !examSlotId)) {
+      Taro.showToast({ title: '请选择考试时间', icon: 'none' })
+      return
+    }
     if (!(await ensureAgreementSigned(
       'cert_registration',
       STRINGS.AGREEMENT_TYPE_CERT_REGISTRATION,
@@ -302,6 +354,9 @@ export default function H3CFormPage() {
         student_verification_method: type === 'student' ? studentMethod as H3cStudentVerificationMethod : null,
         coupon_proof_key: type === 'coupon' ? couponKey : null,
         student_proof_key: type === 'student' ? studentKey : null,
+        ...(examScheduleId && examDate && examSlotId
+          ? { exam_schedule_id: examScheduleId, exam_date: examDate, exam_slot_id: examSlotId }
+          : {}),
       })
       clearEnrollmentDraft(draftScope(batch.id))
       if (registration.price_cents === 0) {
@@ -371,10 +426,56 @@ export default function H3CFormPage() {
               ))}
             </View>
             <Text className={styles.desc}>{TYPE_DESCRIPTIONS[type]}</Text>
+            <Text className={styles.desc}>学生报名仅限大学学籍处于在读状态，并学信网可查。</Text>
             <View className={styles.row}>
               <Text className={styles.label}>应付金额</Text>
               <Text className={styles.price}>{(price / 100).toFixed(2)} 元</Text>
             </View>
+          </View>
+
+          <View className={styles.card}>
+            <Text className={styles.title}>选择考试时间</Text>
+            <Text className={styles.remark}>报名时直接选择考场计划、考试日期和时段；每位考生仅可改期一次，且须在原考试日期之前。</Text>
+            {examOptionsLoading && <Text className={styles.remark}>正在加载可选考试时间…</Text>}
+            {examOptionsError && <Text className={styles.remark} onClick={() => setExamRetry(value => value + 1)}>{examOptionsError}，点击重试</Text>}
+            {!examOptionsLoading && !examOptionsError && examOptions.length === 0 && (
+              <Text className={styles.remark}>当前科目暂无可选考试时间，可先提交报名，审核通过后再预约。</Text>
+            )}
+            {examOptions.length > 0 && <>
+              <View className={styles.field}>
+                <Text className={styles.label}>考场计划 *</Text>
+                <Picker mode='selector' range={examOptions.map(item => item.name)} disabled={uploading || submitting} onChange={event => {
+                  const next = examOptions[Number(event.detail.value)]
+                  if (!next) return
+                  setExamScheduleId(next.id)
+                  setExamDate('')
+                  setExamSlotId(0)
+                }}>
+                  <View className={`${styles.input} ${styles.pickerValue}`}>{selectedExamSchedule?.name || '请选择考场计划'}</View>
+                </Picker>
+                {selectedExamSchedule?.exam_location && <Text className={styles.remark}>考试地点：{selectedExamSchedule.exam_location}</Text>}
+              </View>
+              <View className={styles.field}>
+                <Text className={styles.label}>考试日期 *</Text>
+                <Picker mode='selector' range={selectedExamSchedule?.dates.map(item => item.date) || []} disabled={!selectedExamSchedule || uploading || submitting} onChange={event => {
+                  const next = selectedExamSchedule?.dates[Number(event.detail.value)]
+                  if (!next) return
+                  setExamDate(next.date)
+                  setExamSlotId(0)
+                }}>
+                  <View className={`${styles.input} ${styles.pickerValue}`}>{examDate || '请选择考试日期'}</View>
+                </Picker>
+              </View>
+              <View className={styles.field}>
+                <Text className={styles.label}>考试时段 *</Text>
+                <Picker mode='selector' range={selectedExamDate?.slots.map(item => `${item.label}（${item.remaining < 0 ? '不限' : `剩余${item.remaining}`}）`) || []} disabled={!selectedExamDate || uploading || submitting} onChange={event => {
+                  const next = selectedExamDate?.slots[Number(event.detail.value)]
+                  if (next) setExamSlotId(next.slot_id)
+                }}>
+                  <View className={`${styles.input} ${styles.pickerValue}`}>{selectedExamSlot ? `${selectedExamSlot.label}（${selectedExamSlot.remaining < 0 ? '不限' : `剩余${selectedExamSlot.remaining}`}）` : '请选择考试时段'}</View>
+                </Picker>
+              </View>
+            </>}
           </View>
 
           <View className={styles.card}>

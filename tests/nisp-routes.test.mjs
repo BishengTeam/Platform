@@ -104,7 +104,7 @@ test('NISP keeps dedicated services while all subjects use the single vendor enr
   assert.match(activityDetail, /navigateToCertRegistration\(cert\)/)
   const notice = await readFile(file('pages/registration/notice.tsx'), 'utf8')
   assert.match(notice, /报考科目/)
-  assert.match(notice, /enrollmentFormUrl\(vendor, batch, type\)/)
+  assert.match(notice, /enrollmentFormUrl\(vendor, batch, registrationType\)/)
 })
 
 test('NISP pages keep symmetric margins and use compact field groups', async () => {

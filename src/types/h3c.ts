@@ -80,6 +80,24 @@ export interface H3cExamTimeSlot {
   remaining: number
 }
 
+export interface H3cRegistrationExamDate {
+  date: string
+  slots: H3cExamTimeSlot[]
+}
+
+export interface H3cRegistrationExamSchedule {
+  id: number
+  name: string
+  exam_location?: string | null
+  open_date_start: string
+  open_date_end: string
+  dates: H3cRegistrationExamDate[]
+}
+
+export interface H3cRegistrationExamOptions {
+  schedules: H3cRegistrationExamSchedule[]
+}
+
 export interface H3cExamAttachment {
   id: number
   title: string
@@ -98,6 +116,7 @@ export interface H3cExamBooking {
   slot_time: string
   exam_date: string
   status: 'booked' | 'cancelled' | 'completed' | 'no_show'
+  change_count?: number
 }
 
 export interface H3cMaterial {
@@ -176,4 +195,7 @@ export interface H3cOrderCreatePayload {
   coupon_proof_key?: string | null
   student_proof_key?: string | null
   student_verification_method?: import('../utils/h3cStudent').H3cStudentVerificationMethod | null
+  exam_schedule_id?: number
+  exam_slot_id?: number
+  exam_date?: string
 }

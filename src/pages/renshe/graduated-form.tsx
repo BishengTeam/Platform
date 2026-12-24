@@ -16,7 +16,8 @@ import { currentWorkUnit, materialSources } from '@/utils/registrationMaterial'
 import { ROUTES } from '@/constants/routes'
 import { canSendCommitmentTemplate, TEMPLATE_SHARE_UNSUPPORTED, rensheService, type RenshePlan, type RensheApplicationDetail, type RensheEducationInfo, type RensheUploadedMaterial, type RensheReportingInfo, type RensheReportingOptions, type RensheEmploymentInfo } from '@/services/rensheService'
 import type { UserProfileAggregated } from '@/types/profile'
-import { ensureAgreementSigned } from '@/utils/agreementGate'
+import AgreementDrawer from '@/components/AgreementDrawer'
+import { hasAcceptedLatest } from '@/services/agreementService'
 import { validatePhone, validateEmail } from '@/utils/validator'
 import { formatDateTime } from '@/utils/format'
 import { assertCertificationBatchOpen, certificationBatchState, formatCertificationApplyRange } from '@/utils/certificationBatch'
@@ -33,12 +34,14 @@ import { levelFiveAgeBasis, validateLevelFiveAge } from '@/utils/rensheLevelFive
 interface Props { plan: RenshePlan; profile: UserProfileAggregated | null; application: RensheApplicationDetail | null; now?: number; batchChecking?: boolean; batchCheckError?: string; onRefreshBatch?: () => void; batchProjectId?: number; initialAdmissionPath?: string; onSwitchProject?: (projectId: number, admissionPath: string) => void }
 
 const FORM_STEPS = ['证件信息', '基本信息', '个人经历', '证件照', '申报信息', '佐证材料'] as const
+const LEVEL_THREE_STEPS = ['基本信息', '申报信息', '佐证材料'] as const
 const PHOTO_MATERIAL_KINDS = ['id_card_front', 'id_card_back', 'portrait', 'registration_portrait']
 
 export default function GraduatedForm({ plan, profile, application, now = Date.now(), batchChecking = false, batchCheckError = '', onRefreshBatch, batchProjectId, initialAdmissionPath = '', onSwitchProject }: Props) {
   const confirmation = useEnrollmentConfirmation('renshe', plan.id, undefined, batchProjectId)
   const draft = application?.draft_data
   const [step, setStep] = useState(0)
+  const [agreementOpen, setAgreementOpen] = useState(false)
   // 本地暂存优先于服务端 draft_data：本机最近一次未提交的填写内容最接近用户意图
   const localDraft = loadEnrollmentDraft<{
     qualification?: RensheEmploymentInfo; education?: Partial<RensheEducationInfo>; graduated?: boolean
@@ -48,13 +51,26 @@ export default function GraduatedForm({ plan, profile, application, now = Date.n
   const employment = isEmploymentRule(plan.renshe_config?.qualification_rule)
   const levelThree = plan.renshe_config?.qualification_rule === LEVEL_THREE_RULE
   const levelFive = plan.renshe_config?.qualification_rule === LEVEL_FIVE_EMPLOYMENT_RULE
+  const formSteps = levelThree ? LEVEL_THREE_STEPS : FORM_STEPS
+  const showIdentity = levelThree ? step === 0 : step === 0
+  const showBasic = levelThree ? step === 0 : step === 1
+  const showPersonal = levelThree ? step === 0 : step === 2
+  const showPhotos = levelThree ? step === 2 : step === 3
+  const showDeclaration = levelThree ? step === 1 : step === 4
+  const showMaterials = levelThree ? step === 2 : step === 5
   const compound = plan.application_type === '复合型'
   const savedQualification = localDraft?.qualification || draft?.qualification_info
   const qualificationSeed = savedQualification && (!initialAdmissionPath || savedQualification.admission_path === initialAdmissionPath)
     ? savedQualification : null
-  const [qualification, setQualification] = useState<RensheEmploymentInfo>(qualificationSeed || {
-    ...(initialAdmissionPath ? { admission_path: initialAdmissionPath } : {}),
-    cultural_education: profile?.student?.education || '', work_experiences: [emptyExperience()],
+  const [qualification, setQualification] = useState<RensheEmploymentInfo>(() => {
+    const initial = qualificationSeed || {
+      ...(initialAdmissionPath ? { admission_path: initialAdmissionPath } : {}),
+      cultural_education: profile?.student?.education || '', work_experiences: [emptyExperience()],
+    }
+    return {
+      ...initial,
+      cultural_education: initial.cultural_education === 'higher_vocational' ? 'associate' : initial.cultural_education,
+    }
   })
   const [education, setEducation] = useState<Partial<RensheEducationInfo>>(localDraft?.education || draft?.education_info || {
     school: profile?.student?.school || '', major: profile?.student?.major || '', education: profile?.student?.education || '',
@@ -142,7 +158,12 @@ export default function GraduatedForm({ plan, profile, application, now = Date.n
   // 只 setError 会出现「点了没反应」。统一补 toast + 滚到错误卡片。
   const reject = (message: string) => {
     setError(message)
-    Taro.showToast({ title: message, icon: 'none', duration: 3000 })
+    // 系统 toast 会截断长文案；长提示改用可完整阅读的弹窗，同时仍保留底部错误卡片。
+    if (message.length > 18) {
+      void Taro.showModal({ title: '提示', content: message, showCancel: false, confirmText: '知道了' })
+    } else {
+      Taro.showToast({ title: message, icon: 'none', duration: 3000 })
+    }
     focusField('renshe-submit-error')
   }
   const fail = (value: unknown) => reject(value instanceof Error ? value.message : '操作失败，请重试')
@@ -255,7 +276,10 @@ export default function GraduatedForm({ plan, profile, application, now = Date.n
     operationLock.current = true
     setBusy('submit')
     try {
-      if (!(await ensureAgreementSigned('cert_registration', '认证报名信息处理授权协议', '请阅读并同意认证报名信息处理授权协议'))) return
+      if (!(await hasAcceptedLatest('cert_registration'))) {
+        setAgreementOpen(true)
+        return
+      }
       assertAvailable()
       const saved = await rensheService.saveDraft({ plan_id: plan.id, batch_project_id: batchProjectId, contact_phone: phone.trim(), email: email.trim(), mailing_address: address.trim(), ...(employment ? { qualification_info: qualification } : {}), ...(educationRequired ? { education_info: { ...education, graduated: true } as RensheEducationInfo } : {}), reporting_info: { ...reporting, work_start_date: reporting.has_work_experience ? workDate || null : null, enrollment_date: enrollmentDate || null, occupation_years: years === '' || years == null ? null : years } as RensheReportingInfo })
       assertAvailable()
@@ -289,38 +313,45 @@ export default function GraduatedForm({ plan, profile, application, now = Date.n
   const socialSecurityTypes = options?.social_security_types || ['城乡居民', '企业职工', '机关事业单位']
   const appraisalTypes = options?.appraisal_types || ['初次鉴定', '晋级', '免考']
 
+  const validateContact = (): string => {
+    if (!validatePhone(phone).valid || !validateEmail(email).valid || !address.trim()) return '请填写有效手机号、邮箱和通讯地址'
+    if (!reporting.candidate_source) return '请选择考生来源'
+    if (!reporting.occupation_status) return '请选择从事的职业'
+    if (!reporting.ethnicity) return '请选择民族'
+    if (!reporting.political_status) return '请选择政治面貌'
+    return ''
+  }
+  const validatePersonal = (): string => {
+    if (!options) return optionsError || '正在加载本批次填报要求，请稍候'
+    if (levelThree && !branch) return '请选择符合本人情况的具体申报条件'
+    if (typeof reporting.has_work_experience !== 'boolean') return '请选择是否参加过工作'
+    if (employment && !qualification.cultural_education) return '请选择文化程度'
+    if (educationRequired) {
+      if (!graduated) return '请确认已取得本次申报学历的毕业证'
+      if (['school', 'institution_type', 'education', 'major', 'graduation_date', 'certificate_number'].some(key => !String(education[key as keyof RensheEducationInfo] || '').trim())) return '请完整填写毕业学历信息'
+    }
+    return ''
+  }
+  const validateDeclaration = (): string => {
+    if (!reporting.social_security_type) return '请选择社保缴费类型'
+    if (!reporting.appraisal_type) return '请选择鉴定分类'
+    if (requiresWorkInfo && !reporting.social_insurance_unit?.trim()) return '请填写社保参保单位'
+    return ''
+  }
   const validateStep = (target: number): string => {
+    if (levelThree) {
+      if (target === 0) return (identityReady ? '' : '请先完成本人实名认证') || validateContact() || validatePersonal()
+      if (target === 1) return validateDeclaration()
+      return ''
+    }
     if (target === 0) return identityReady ? '' : '请先完成本人实名认证'
-    if (target === 1) {
-      if (!validatePhone(phone).valid || !validateEmail(email).valid || !address.trim()) return '请填写有效手机号、邮箱和通讯地址'
-      if (!reporting.candidate_source) return '请选择考生来源'
-      if (!reporting.occupation_status) return '请选择从事的职业'
-      if (!reporting.ethnicity) return '请选择民族'
-      if (!reporting.political_status) return '请选择政治面貌'
-      return ''
-    }
-    if (target === 2) {
-      if (!options) return optionsError || '正在加载本批次填报要求，请稍候'
-      if (levelThree && !branch) return '请选择符合本人情况的具体申报条件'
-      if (typeof reporting.has_work_experience !== 'boolean') return '请选择是否参加过工作'
-      if (employment && !qualification.cultural_education) return '请选择文化程度'
-      if (educationRequired) {
-        if (!graduated) return '请确认已取得本次申报学历的毕业证'
-        if (['school', 'institution_type', 'education', 'major', 'graduation_date', 'certificate_number'].some(key => !String(education[key as keyof RensheEducationInfo] || '').trim())) return '请完整填写毕业学历信息'
-      }
-      return ''
-    }
+    if (target === 1) return validateContact()
+    if (target === 2) return validatePersonal()
     if (target === 3) {
       const missingPhoto = photoRequirements.find(item => item.required && !materials[item.kind])
-      if (missingPhoto) return `请上传${missingPhoto.name}`
-      return ''
+      return missingPhoto ? `请上传${missingPhoto.name}` : ''
     }
-    if (target === 4) {
-      if (!reporting.social_security_type) return '请选择社保缴费类型'
-      if (!reporting.appraisal_type) return '请选择鉴定分类'
-      if (requiresWorkInfo && !reporting.social_insurance_unit?.trim()) return '请填写社保参保单位'
-      return ''
-    }
+    if (target === 4) return validateDeclaration()
     return ''
   }
   const goNext = () => {
@@ -328,7 +359,7 @@ export default function GraduatedForm({ plan, profile, application, now = Date.n
     if (message) { reject(message); return }
     setError('')
     setScrollTarget('')
-    setStep(current => Math.min(FORM_STEPS.length - 1, current + 1))
+    setStep(current => Math.min(formSteps.length - 1, current + 1))
   }
   const goBack = () => {
     setError('')
@@ -336,10 +367,23 @@ export default function GraduatedForm({ plan, profile, application, now = Date.n
     setStep(current => Math.max(0, current - 1))
   }
 
+  const workInfoCard = (
+    <View className={styles.card}>
+      <Text className={styles.sectionTitle}>目前工作及年限信息</Text>
+      <View className={styles.pickerField}><Text className={styles.label}>是否参加过工作 *</Text><Picker mode='selector' range={['参加过工作', '尚未参加工作']} disabled={locked || Boolean(busy)} onChange={event => setReporting(previous => ({ ...previous, has_work_experience: Number(event.detail.value) === 0, work_start_date: Number(event.detail.value) === 0 ? previous.work_start_date : null }))}><View className={styles.readonlyValue}>{reporting.has_work_experience === undefined ? '请选择' : reporting.has_work_experience ? '参加过工作' : '尚未参加工作'} ›</View></Picker></View>
+      <FormInput compact id='renshe-work-unit' required={requiresWorkInfo} label={requiresWorkInfo ? '目前所在公司单位名称' : '目前所在公司单位名称（选填）'} value={reporting.work_unit || ''} placeholder='按实际情况填写' disabled={locked || Boolean(busy)} adjustPosition={false} onFocus={() => focusField('renshe-work-unit')} onChange={value => reportField('work_unit', value)} maxlength={128} />
+      {unitSuggestion && !reporting.work_unit?.trim() && <Text className={styles.agreementLink} onClick={() => { if (!locked && !busy) reportField('work_unit', unitSuggestion) }}>使用当前工作经历单位：{unitSuggestion}（请核对）</Text>}
+      {reporting.has_work_experience && reportDatePicker('work_start_date', options?.employment_reporting.work_date_required === false ? '第一次参加工作的时间（选填）' : '第一次参加工作的时间 *')}
+      <Text className={styles.sectionDesc}>{workDateHint(options?.employment_reporting, reporting.has_work_experience)}</Text>
+      <FormInput compact id='renshe-years' label='实际职业年限（年）' required={options?.employment_reporting.years_rule === 'required'} placeholder='如实填写，可保留两位小数' value={String(reporting.occupation_years ?? '')} disabled={locked || Boolean(busy)} adjustPosition={false} onFocus={() => focusField('renshe-years')} onChange={value => reportField('occupation_years', value)} maxlength={7} />
+      <Text className={styles.sectionDesc}>{options?.employment_reporting.work_date_required === false ? '职业年限如实填写，不作为学历型报考的工龄门槛。' : '职业年限须符合当前路径要求；涉及工作年限时按实际经历核算，重叠时间不重复累计。'}</Text>
+    </View>
+  )
+
   return <AuthGuard><View className={styles.page}>
     <PageHeader title={levelThree ? '三级报名' : employment ? '工龄及证书路径报名' : '已毕业学历型报名'} shouldShowBack />
     <View className={styles.stepsHeader}>
-      {FORM_STEPS.map((label, index) => (
+      {formSteps.map((label, index) => (
         <View key={label} className={`${styles.stepItem} ${index === step ? styles.stepItemActive : index < step ? styles.stepItemDone : ''}`}
           onClick={() => { if (index <= step && !busy) { setError(''); setScrollTarget(''); setStep(index) } }}>
           <Text className={styles.stepIndex}>{index + 1}</Text>
@@ -371,7 +415,7 @@ export default function GraduatedForm({ plan, profile, application, now = Date.n
         <Text>{newRegistrationBlocked ? '当前报考项目已下架，不能新建报名；已有报名仍可继续办理。' : application?.frozen_at ? '退款处理中，资料已冻结。' : correcting ? '补正期限或批次状态不允许修改，请联系管理员。' : (!application || application.status === 'draft') && !availability.canApply ? availability.message : '报名已提交，可在报名详情查看进度、查看付款进度或取消待支付订单。'}</Text>
         {application && <Button variant='secondary' onClick={() => Taro.redirectTo({ url: `/${ROUTES.MINE_REGISTRATION_DETAIL}?type=renshe&id=${application.id}` })}>查看报名详情</Button>}
       </View>}
-      {step === 0 && <>
+      {showIdentity && <>
         <View className={styles.card}>
           <Text className={styles.sectionTitle}>证件信息</Text>
           <View className={styles.row}><Text className={styles.label}>姓名</Text><Text className={styles.value}>{realname?.real_name || '未实名'}</Text></View>
@@ -383,7 +427,7 @@ export default function GraduatedForm({ plan, profile, application, now = Date.n
           {!identityReady && <Button onClick={() => Taro.navigateTo({ url: '/pages/mine/edit-profile' })}>去完成本人实名</Button>}
         </View>
       </>}
-      {step === 1 && <>
+      {showBasic && <>
         <View className={styles.card}>
           <Text className={styles.sectionTitle}>基本信息</Text>
           <Text className={styles.sectionDesc}>以下信息来自问卷星报名信息表；民族、政治面貌可由实名资料带入，请核对后按实际情况填写。</Text>
@@ -402,8 +446,17 @@ export default function GraduatedForm({ plan, profile, application, now = Date.n
           </View>
           <FormInput compact id='renshe-address' label='通讯地址' required placeholder='请输入完整通讯地址' value={address} maxlength={256} disabled={locked || Boolean(busy)} adjustPosition={false} onFocus={() => focusField('renshe-address')} onChange={setAddress} />
         </View>
+        {levelThree && <View className={styles.card}>
+          <Text className={styles.sectionTitle}>文化程度</Text>
+          <Text className={styles.sectionDesc}>请如实选择文化程度，报考资格仍按当前申报路径审核。</Text>
+          <View className={styles.pickerField}><Text className={styles.label}>文化程度 *</Text><Picker mode='selector' disabled={locked || Boolean(busy) || !options} range={(options?.education_levels || []).map(item => (options?.education_labels || EDUCATION_LABELS)[item] || EDUCATION_LABELS[item] || item)} onChange={event => {
+            const levels = options?.education_levels || []
+            const next = levels[Number(event.detail.value)]
+            if (next) setQualification(previous => ({ ...previous, cultural_education: next }))
+          }}><View className={styles.readonlyValue}>{EDUCATION_LABELS[qualification.cultural_education] || '请选择'} ›</View></Picker></View>
+        </View>}
       </>}
-      {step === 2 && <>
+      {showPersonal && <>
       {levelThree && <View className={styles.card}>
         <Text className={styles.sectionTitle}>具体申报路径 *</Text>
         <Picker mode='selector' range={admissionPaths.map(item => item.condition)} disabled={locked || Boolean(busy)} onChange={event => {
@@ -420,7 +473,8 @@ export default function GraduatedForm({ plan, profile, application, now = Date.n
         }}><View className={styles.readonlyValue}>{branch?.condition || '请选择符合本人情况的一条条件'} ›</View></Picker>
         <Text className={styles.sectionDesc}>切换路径会清空资格字段，必交材料随当前路径变化；请按当前条件核对材料。</Text>
       </View>}
-      {employment && (!levelThree || branch) && <EmploymentFields value={qualification} onChange={setQualification} compound={levelThree ? Boolean(branch?.skill) : compound} levelFive={levelFive} skillGrade={levelThree ? 4 : 5} requiredYears={levelThree ? branch?.years : undefined} showWork={!levelThree || Boolean(branch?.work)} educationRequired={educationRequired} options={options} disabled={locked || Boolean(busy)} fieldIdPrefix='renshe-grad-employment' onFieldFocus={focusField} />}
+      {levelThree && workInfoCard}
+      {employment && (!levelThree || branch) && <EmploymentFields value={qualification} onChange={setQualification} compound={levelThree ? Boolean(branch?.skill) : compound} levelFive={levelFive} skillGrade={levelThree ? 4 : 5} requiredYears={levelThree ? branch?.years : undefined} showWork={!levelThree || Boolean(branch?.work)} showEducation={!levelThree} educationRequired={educationRequired} options={options} disabled={locked || Boolean(busy)} fieldIdPrefix='renshe-grad-employment' onFieldFocus={focusField} />}
       {levelThree && branch?.title && <TitleCertificateFields value={qualification} onChange={setQualification} disabled={locked || Boolean(busy)} fieldIdPrefix='renshe-grad-title' onFieldFocus={focusField} />}
       {educationRequired && <View className={styles.card}>
         <Text className={styles.sectionTitle}>毕业学历信息</Text>
@@ -437,18 +491,9 @@ export default function GraduatedForm({ plan, profile, application, now = Date.n
         {levelThree && branch?.id === 'evaluated_college' && <FormInput compact id='renshe-edu-evaluation' label='院校评估论证依据' required value={education.evaluation_reference || ''} placeholder='填写备案等级认定评价机构相关依据，初审核验' disabled={locked || Boolean(busy)} adjustPosition={false} onFocus={() => focusField('renshe-edu-evaluation')} onChange={value => setField('evaluation_reference', value)} maxlength={256} />}
         <FormInput compact id='renshe-edu-certificate' label='毕业证书编号' required placeholder='按毕业证填写' value={education.certificate_number || ''} disabled={locked || Boolean(busy)} adjustPosition={false} onFocus={() => focusField('renshe-edu-certificate')} onChange={value => setField('certificate_number', value)} maxlength={128} />
       </View>}
-      <View className={styles.card}>
-        <Text className={styles.sectionTitle}>工作相关信息</Text>
-        <View className={styles.pickerField}><Text className={styles.label}>是否参加过工作 *</Text><Picker mode='selector' range={['参加过工作', '尚未参加工作']} disabled={locked || Boolean(busy)} onChange={event => setReporting(previous => ({ ...previous, has_work_experience: Number(event.detail.value) === 0, work_start_date: Number(event.detail.value) === 0 ? previous.work_start_date : null }))}><View className={styles.readonlyValue}>{reporting.has_work_experience === undefined ? '请选择' : reporting.has_work_experience ? '参加过工作' : '尚未参加工作'} ›</View></Picker></View>
-        {reporting.has_work_experience && reportDatePicker('work_start_date', options?.employment_reporting.work_date_required === false ? '参加工作日期（选填）' : '参加工作日期 *')}
-        <Text className={styles.sectionDesc}>{workDateHint(options?.employment_reporting, reporting.has_work_experience)}</Text>
-        <FormInput compact id='renshe-years' label='实际职业年限（年）' required={options?.employment_reporting.years_rule === 'required'} placeholder='如实填写，可保留两位小数' value={String(reporting.occupation_years ?? '')} disabled={locked || Boolean(busy)} adjustPosition={false} onFocus={() => focusField('renshe-years')} onChange={value => reportField('occupation_years', value)} maxlength={7} />
-        <Text className={styles.sectionDesc}>{options?.employment_reporting.work_date_required === false ? '职业年限如实填写，不作为学历型报考的工龄门槛。' : '职业年限须符合当前路径要求；涉及工作年限时按实际经历核算，重叠时间不重复累计。'}</Text>
-        <FormInput compact id='renshe-work-unit' required={requiresWorkInfo} label={requiresWorkInfo ? '工作单位' : '工作单位（选填）'} value={reporting.work_unit || ''} placeholder='按实际情况填写' disabled={locked || Boolean(busy)} adjustPosition={false} onFocus={() => focusField('renshe-work-unit')} onChange={value => reportField('work_unit', value)} maxlength={128} />
-        {unitSuggestion && !reporting.work_unit?.trim() && <Text className={styles.agreementLink} onClick={() => { if (!locked && !busy) reportField('work_unit', unitSuggestion) }}>使用当前工作经历单位：{unitSuggestion}（请核对）</Text>}
-      </View>
+      {!levelThree && workInfoCard}
       </>}
-      {step === 3 && <>
+      {showPhotos && <>
         <View className={styles.card}>
           <Text className={styles.sectionTitle}>证件照</Text>
           <Text className={styles.sectionDesc}>身份证正反面照片、证件照均需在本批次重新上传，不复用实名认证照片；请按规格上传。</Text>
@@ -465,14 +510,14 @@ export default function GraduatedForm({ plan, profile, application, now = Date.n
           </View>
         </View>
       </>}
-      {step === 4 && <>
+      {showDeclaration && <>
         <View className={styles.card}>
           <Text className={styles.sectionTitle}>申报信息</Text>
           <View className={styles.row}><Text className={styles.label}>报考工种</Text><Text className={styles.value}>{plan.occupation_name || '-'}</Text></View>
           <View className={styles.row}><Text className={styles.label}>报考等级</Text><Text className={styles.value}>{plan.skill_level || '-'}</Text></View>
           <View className={styles.row}><Text className={styles.label}>申报类型</Text><Text className={styles.value}>{plan.application_type || '待核实'}（系统自动判定）</Text></View>
-          <View className={styles.row}><Text className={styles.label}>具体申报条件</Text><Text className={styles.value}>{branch?.condition || '请在“个人经历”步骤选择具体申报条件'}</Text></View>
-          <Text className={styles.sectionDesc}>申报类型由所选具体申报条件自动判定；如需调整，请返回“个人经历”步骤切换。</Text>
+          <View className={styles.row}><Text className={styles.label}>具体申报条件</Text><Text className={styles.value}>{branch?.condition || `请在“${levelThree ? '基本信息' : '个人经历'}”步骤选择具体申报条件`}</Text></View>
+          <Text className={styles.sectionDesc}>申报类型由所选具体申报条件自动判定；如需调整，请返回“{levelThree ? '基本信息' : '个人经历'}”步骤切换。</Text>
         </View>
         <View className={styles.card}>
           <Text className={styles.sectionTitle}>社保与鉴定信息</Text>
@@ -480,8 +525,24 @@ export default function GraduatedForm({ plan, profile, application, now = Date.n
           {reportPicker('social_security_type', '社保缴费类型', socialSecurityTypes)}
           {reportPicker('appraisal_type', '鉴定分类', appraisalTypes)}
         </View>
+        {levelThree && <View className={styles.card}>
+          <Text className={styles.sectionTitle}>已获得的职业（工种）及职称</Text>
+          <Text className={styles.sectionDesc}>以下信息均为选填，没有相应证书或职称时可留空。</Text>
+          <FormInput compact id='renshe-acquired-occupation-name' label='已获得职业（工种）的名称' value={reporting.acquired_occupation_name || ''} placeholder='选填，填写已取得的职业（工种）名称' disabled={locked || Boolean(busy)} adjustPosition={false} onFocus={() => focusField('renshe-acquired-occupation-name')} onChange={value => reportField('acquired_occupation_name', value)} maxlength={128} />
+          <View className={styles.pickerField}><Text className={styles.label}>已获得职业（工种）等级</Text><Picker mode='selector' disabled={locked || Boolean(busy)} range={['请选择（可不填）', ...(options?.acquired_occupation_levels || [])]} onChange={event => {
+            const index = Number(event.detail.value)
+            const values = options?.acquired_occupation_levels || []
+            reportField('acquired_occupation_level', index === 0 ? null : values[index - 1] || null)
+          }}><View className={styles.readonlyValue}>{reporting.acquired_occupation_level || '请选择（可不填）'} ›</View></Picker></View>
+          <FormInput compact id='renshe-acquired-title-major' label='已获得职称专业名称' value={reporting.acquired_title_major || ''} placeholder='选填，填写已取得的职称专业名称' disabled={locked || Boolean(busy)} adjustPosition={false} onFocus={() => focusField('renshe-acquired-title-major')} onChange={value => reportField('acquired_title_major', value)} maxlength={128} />
+          <View className={styles.pickerField}><Text className={styles.label}>已获得职称等级</Text><Picker mode='selector' disabled={locked || Boolean(busy)} range={['请选择（可不填）', ...(options?.acquired_title_levels || [])]} onChange={event => {
+            const index = Number(event.detail.value)
+            const values = options?.acquired_title_levels || []
+            reportField('acquired_title_level', index === 0 ? null : values[index - 1] || null)
+          }}><View className={styles.readonlyValue}>{reporting.acquired_title_level || '请选择（可不填）'} ›</View></Picker></View>
+        </View>}
       </>}
-      {step === 5 && <>
+      {showMaterials && <>
       <View className={styles.card}>
         <Text className={styles.sectionTitle}>佐证材料</Text>
         <Text className={styles.sectionDesc}>已上传 {uploadedCount}/{materialRequirements.length} 项（含证件照）；身份证材料按本人实名资料带入。材料种类及必交条件按所选申报等级/条件动态确定，格式与大小沿用系统现有上传规格。</Text>
@@ -507,18 +568,25 @@ export default function GraduatedForm({ plan, profile, application, now = Date.n
       </View>
       <View className={styles.card} id='renshe-submit-error'>
         <Text className={styles.sectionTitle}>协议与提交</Text>
-        <Text className={styles.sectionDesc}>提交前需签署<Text className={styles.agreementLink} onClick={() => Taro.navigateTo({ url: `/${ROUTES.AGREEMENT_VIEW}?type=cert_registration&requireSign=1` })}>《认证报名信息处理授权协议》</Text>。请核对资料后提交；填写内容会在本机自动暂存，退出后再次进入可恢复，提交成功后清除。</Text>
+        <Text className={styles.sectionDesc}>提交前需签署<Text className={styles.agreementLink} onClick={() => setAgreementOpen(true)}>《认证报名信息处理授权协议》</Text>。请核对资料后提交；填写内容会在本机自动暂存，退出后再次进入可恢复，提交成功后清除。</Text>
         <Text className={styles.sectionDesc}>个人申报表沿用现有模式：报名后由系统生成，下载盖章签字后按现有流程提交。</Text>
         {error && <Text className={styles.submissionError}>{error}</Text>}
       </View>
       </>}
       </View>
     </ScrollView>
-    {step < FORM_STEPS.length - 1 ? <View className={styles.stepBar}>
+    {step < formSteps.length - 1 ? <View className={styles.stepBar}>
       {step > 0 && <Button variant='secondary' className={styles.stepBackButton} disabled={Boolean(busy)} onClick={goBack}>上一步</Button>}
       <Button variant='gradient' className={styles.stepNextButton} disabled={Boolean(busy)} onClick={goNext}>下一步</Button>
     </View> : <RegistrationSubmitBar priceCents={plan.price_cents} priceLabel={correcting ? '本次补正' : '报名费'} priceText={correcting ? '无需重复支付' : undefined}
       disabled={Boolean(submitBlockedReason)} disabledReason={submitBlockedReason} loading={busy === 'submit'} onSubmit={() => void submit()}
       label={newRegistrationBlocked ? '报考项目已下架' : correcting ? '提交补正' : !availability.canApply ? availability.action : batchChecking || batchCheckError ? '请先核验批次状态' : application && application.status !== 'draft' ? '报名已提交' : plan.price_cents === 0 ? '提交报名' : '提交报名，前往付款'} />}
-  </View></AuthGuard>
+  </View>
+  <AgreementDrawer
+    open={agreementOpen}
+    type='cert_registration'
+    onClose={() => setAgreementOpen(false)}
+    onSigned={() => { setAgreementOpen(false); Taro.nextTick(() => { void submit() }) }}
+  />
+  </AuthGuard>
 }

@@ -432,7 +432,7 @@ export default function H3cExamBookingPage() {
                   loading={submitting}
                   onClick={() => void cancel(currentBooking)}
                 >取消预约</Button>
-                <Text className={styles.hint}>取消后可重新选择其他日期和时段。</Text>
+                <Text className={styles.hint}>取消后可重新选择其他日期和时段；每位考生仅可改期一次，且须在原考试日期之前。</Text>
               </>
             ) : (
               <Text className={styles.warning}>考前 3 天内不可自助取消，请联系管理员</Text>
@@ -443,7 +443,7 @@ export default function H3cExamBookingPage() {
             <View id='booking-summary' className={styles.card}>
               <Text className={styles.title}>预约说明</Text>
               <Text className={styles.text}>
-                报名审核通过后可在此选择考场计划、考试日期和时段。预约成功后，下方显示的日期与时段即为最终考试时间。
+                考试时间已在报名时选择；审核通过后可在此查看。如需改期，请先取消当前预约再重新选择，每位考生仅可改期一次，且须在原考试日期之前。
               </Text>
             </View>
             <CertAttachmentList attachments={attachments} />

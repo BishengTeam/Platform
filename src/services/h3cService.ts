@@ -11,6 +11,7 @@ import type {
   H3cExamAttachment,
   H3cExamScheduleOption,
   H3cExamTimeSlot,
+  H3cRegistrationExamOptions,
 } from '../types/h3c.ts'
 import type { CertificationVendor } from './certificationJourney.ts'
 
@@ -55,6 +56,15 @@ export const h3cService = {
   },
   async createOrder(payload: H3cOrderCreatePayload): Promise<H3cRegistration> {
     return (await post<H3cRegistration>('/api/orders/h3c', payload as unknown as Record<string, unknown>)).data
+  },
+  async getRegistrationExamOptions(
+    batchId: number,
+    batchProductId?: number,
+  ): Promise<H3cRegistrationExamOptions> {
+    return (await get<H3cRegistrationExamOptions>('/api/h3c/exam-options', {
+      batch_id: batchId,
+      ...(batchProductId ? { batch_product_id: batchProductId } : {}),
+    })).data
   },
   async listRegistrations(page = 1, pageSize = 20): Promise<PageData<H3cRegistration>> {
     return (await get<PageData<H3cRegistration>>('/api/h3c/registrations', {

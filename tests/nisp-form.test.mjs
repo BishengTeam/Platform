@@ -82,7 +82,7 @@ test('work-date hints follow actual batch requirements for both Renshe entry poi
     assert.doesNotMatch(optional, /必须|须填写/)
     assert.match(optional, /管理员人工审核/)
   }
-  assert.match(workDateHint({ ...rules, work_date_required: true }, true), /须填写真实参加工作日期/)
+  assert.match(workDateHint({ ...rules, work_date_required: true }, true), /须填写真实第一次参加工作时间/)
   assert.match(workDateHint({ ...rules, work_date_required: true }, false), /核实适用路径/)
   assert.match(workDateHint(undefined), /正在加载/)
 })

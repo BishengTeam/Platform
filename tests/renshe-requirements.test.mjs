@@ -9,11 +9,17 @@ test('R5: batch sheet options only show the batch name', () => {
   assert.match(source, /title='报名批次'[\s\S]*?options=\{batchPlans\.map\(item => \(\{ value: String\(item\.id\), label: item\.name \}\)\)\}/)
 })
 
-test('R4/R11: renshe form exposes six steps and questionnaire fields', () => {
+test('R4/R11: level-three form groups into three steps while other renshe flows keep six-step compatibility', () => {
   const source = read('src/pages/renshe/graduated-form.tsx')
+  assert.match(source, /const LEVEL_THREE_STEPS = \['基本信息', '申报信息', '佐证材料'\] as const/)
   for (const step of ['证件信息', '基本信息', '个人经历', '证件照', '申报信息', '佐证材料']) {
     assert.match(source, new RegExp(step))
   }
+  assert.match(source, /const formSteps = levelThree \? LEVEL_THREE_STEPS : FORM_STEPS/)
+  assert.match(source, /showBasic && <>/)
+  assert.match(source, /showPersonal && <>/)
+  assert.match(source, /showPhotos && <>/)
+  assert.match(source, /showDeclaration && <>/)
   assert.match(source, /candidate_source/)
   assert.match(source, /social_security_type/)
   assert.match(source, /appraisal_type/)
@@ -38,4 +44,3 @@ test('R-photo: enrollment photos are all uploaded per application and never reus
   assert.match(source, /const uploadRequirements = materialRequirements\.filter\(item => !PHOTO_MATERIAL_KINDS\.includes\(item\.kind\)\)/)
   assert.match(source, /photoRequirements\.map\(item =>/)
 })
-

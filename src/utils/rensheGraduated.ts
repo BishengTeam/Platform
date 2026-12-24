@@ -22,8 +22,10 @@ export const INSTITUTION_LABELS: Record<string, string> = {
   technical: '技工院校', vocational: '中等及以上职业院校', general_higher: '普通高等学校（专科及以上）',
 }
 export const EDUCATION_LABELS: Record<string, string> = {
-  primary: '小学', junior_high: '初中', senior_high: '高中', other: '其他',
-  secondary_vocational: '中专', technical_school: '技校', vocational_high: '职高', higher_vocational: '高职', associate: '大专', bachelor: '大学本科', master: '硕士', doctorate: '博士',
+  doctorate: '博士', master: '硕士', bachelor: '大学', associate: '大专',
+  secondary_vocational: '中专', vocational_high: '职高', technical_school: '技校',
+  senior_high: '高中', junior_high: '初中', primary: '小学',
+  higher_vocational: '大专', other: '其他',
 }
 export const CHANGE_LABELS: Record<string, string> = {
   'qualification_info.admission_path': '三级具体申报路径',
@@ -37,7 +39,7 @@ export const CHANGE_LABELS: Record<string, string> = {
   'qualification_info.skill_certificate.certificate_number': '证书编号',
   'qualification_info.skill_certificate.issued_on': '证书取得日期',
   'reporting_info.occupation_status': '从事职业', 'reporting_info.ethnicity': '民族', 'reporting_info.political_status': '政治面貌',
-  'reporting_info.has_work_experience': '工作经历', 'reporting_info.work_start_date': '参加工作日期', 'reporting_info.enrollment_date': '入学日期',
+  'reporting_info.has_work_experience': '工作经历', 'reporting_info.work_start_date': '第一次参加工作的时间', 'reporting_info.enrollment_date': '入学日期',
   'reporting_info.occupation_years': '职业年限', 'reporting_info.work_unit': '工作单位', 'reporting_info.social_insurance_unit': '社保参保单位',
   'reporting_info.candidate_source': '考生来源', 'reporting_info.social_security_type': '社保缴费类型', 'reporting_info.appraisal_type': '鉴定分类',
   'education_info.school': '毕业院校', 'education_info.institution_type': '院校类型',
@@ -61,11 +63,11 @@ export function validateDegreeEducation(info: Partial<RensheEducationInfo>, opti
 export function workDateHint(rules: RensheReportingOptions['employment_reporting'] | undefined, hasWork?: boolean): string {
   if (!rules) return '正在加载本批次工作日期要求…'
   if (rules.work_date_required === false) return hasWork === false
-    ? `尚未参加工作可不填参加工作日期${rules.allow_zero_years ? '，职业年限如实填写0' : ''}，由管理员人工审核。`
-    : '参加工作日期选填，请按实际情况填写，由管理员人工审核；入学日期、毕业日期不能替代。'
+    ? `尚未参加工作可不填第一次参加工作时间${rules.allow_zero_years ? '，职业年限如实填写0' : ''}，由管理员人工审核。`
+    : '第一次参加工作时间选填，请按实际情况填写，由管理员人工审核；入学日期、毕业日期不能替代。'
   return hasWork === false
-    ? '本路径要求实际工作经历及真实参加工作日期，尚未参加工作请联系管理员核实适用路径。'
-    : '本路径须填写真实参加工作日期，用于核验工作经历；入学日期、毕业日期不能替代。'
+    ? '本路径要求实际工作经历及真实第一次参加工作时间，尚未参加工作请联系管理员核实适用路径。'
+    : '本路径须填写真实第一次参加工作时间，用于核验工作经历；入学日期、毕业日期不能替代。'
 }
 
 export function validateReportingInfo(info: Partial<RensheReportingInfo>, options: RensheReportingOptions): string | null {
@@ -78,9 +80,9 @@ export function validateReportingInfo(info: Partial<RensheReportingInfo>, option
   for (const value of [info.work_start_date, info.enrollment_date]) {
     if (value && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value || value < '1900-01-01' || value > chinaDate())) return '请填写有效且不晚于今天的工作／入学日期'
   }
-  if (rules.work_date_required !== false && info.has_work_experience && !info.work_start_date) return '请填写真实参加工作日期'
-  if (!info.has_work_experience && info.work_start_date) return '未参加过工作时不能填写参加工作日期'
-  if (rules.work_date_required !== false && ((rules.date_rule === 'work_only' && !info.work_start_date) || (rules.date_rule === 'enrollment_only' && !info.enrollment_date) || (rules.date_rule === 'work_or_enrollment' && !info.work_start_date && !info.enrollment_date))) return '请按批次要求填写参加工作日期或入学日期；毕业日期不能替代'
+  if (rules.work_date_required !== false && info.has_work_experience && !info.work_start_date) return '请填写真实第一次参加工作时间'
+  if (!info.has_work_experience && info.work_start_date) return '未参加过工作时不能填写第一次参加工作时间'
+  if (rules.work_date_required !== false && ((rules.date_rule === 'work_only' && !info.work_start_date) || (rules.date_rule === 'enrollment_only' && !info.enrollment_date) || (rules.date_rule === 'work_or_enrollment' && !info.work_start_date && !info.enrollment_date))) return '请按批次要求填写第一次参加工作时间或入学日期；毕业日期不能替代'
   const years = info.occupation_years
   if (years === '' || years == null) return rules.years_rule === 'required' ? '请填写实际职业年限' : null
   if (!/^\d{1,4}(\.\d{1,2})?$/.test(String(years)) || (!info.has_work_experience && Number(years) !== 0)) return '请填写真实职业年限，最多保留两位小数；尚未工作时不能填写正年限'
